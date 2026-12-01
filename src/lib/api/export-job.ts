@@ -18,6 +18,9 @@ import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import type { Command } from "commander";
 
+/** The one part of a Commander command used here: raising a usage error. */
+export type UsageErrors = Pick<Command, "error">;
+
 import { EXIT_CODES } from "../exit-codes.js";
 import { diagnostic, exitCommand, finishOutput, isJsonMode, OutputError, printJson } from "../output.js";
 import { recordTelemetryError } from "../telemetry/error.js";
@@ -100,6 +103,8 @@ interface ExportRuntime {
   stallMs: number;
   /** Decides which trailing separators mark a directory. */
   platform: NodeJS.Platform;
+  /** Random part of the temporary file name. */
+  tempSuffix(): string;
 }
 
 function defaultOnInterrupt(handler: () => void): () => void {
@@ -137,6 +142,7 @@ const defaultRuntime: ExportRuntime = {
   onInterrupt: defaultOnInterrupt,
   stallMs: DOWNLOAD_STALL_MS,
   platform: process.platform,
+  tempSuffix: () => randomBytes(6).toString("hex"),
 };
 
 let runtime: ExportRuntime = defaultRuntime;
@@ -223,7 +229,7 @@ function withExtension(arg: string, ext: string): string {
 }
 
 /** `stat`, with "missing" as `undefined` and every other failure a usage error. */
-function statOrMissing(path: string, display: string, command: Command): Stats | undefined {
+function statOrMissing(path: string, display: string, command: UsageErrors): Stats | undefined {
   try {
     return statSync(path);
   } catch (err) {
@@ -249,7 +255,7 @@ function entryExists(path: string): boolean {
  * read-only disks, missing permissions and names the OS rejects, before the
  * export starts.
  */
-function probeWritable(dir: string, name: string, display: string, command: Command): void {
+function probeWritable(dir: string, name: string, display: string, command: UsageErrors): void {
   const probe = join(dir, `.${name}.${process.pid}.${randomBytes(3).toString("hex")}.probe`);
   try {
     closeSync(openSync(probe, "wx", 0o600));
@@ -264,7 +270,7 @@ function probeWritable(dir: string, name: string, display: string, command: Comm
  * Resolve `--download-to` against the file system: an existing directory
  * (directory mode) or a file path whose parent exists (file mode).
  */
-function resolveTarget(arg: string, command: Command, operation: string, force: boolean): DownloadTarget {
+function resolveTarget(arg: string, command: UsageErrors, operation: string, force: boolean): DownloadTarget {
   if (arg.trim() === "" || arg === "-") {
     command.error("error: --download-to needs a file or directory path (writing to stdout is not supported)");
   }
@@ -310,7 +316,7 @@ function resolveTarget(arg: string, command: Command, operation: string, force: 
  * never leaves an orphan job running. Returns `null` when the command should
  * print its response as it always has.
  */
-export function prepareExportJob(opts: ExportCommandOptions, command: Command, operation: string): ExportJob | null {
+export function prepareExportJob(opts: ExportCommandOptions, command: UsageErrors, operation: string): ExportJob | null {
   const waiting = opts.wait === true || opts.downloadTo !== undefined;
   if (!waiting) {
     if (opts.force) command.error("error: --force requires --download-to");
@@ -529,7 +535,9 @@ async function downloadExport(
         local.abort();
       }, runtime.stallMs);
     };
-    const tmp = join(dirname(dest.path), `.${basename(dest.path)}.${process.pid}.partial`);
+    // An unpredictable name, so nobody can pre-create the temporary file.
+    const tmp = join(dirname(dest.path), `.${basename(dest.path)}.${runtime.tempSuffix()}.partial`);
+    let created = false;
 
     try {
       armStall();
@@ -545,6 +553,11 @@ async function downloadExport(
         throw new OutputError("export_download_failed", `Download of export ${record.id} failed: HTTP ${res.status}.`);
       }
 
+      // O_CREAT|O_EXCL fails if anything, even a symlink, already sits at the
+      // path: another local user can't hand us a readable file or redirect the
+      // write. The earlier path checks can't guarantee that on their own.
+      const fd = openSync(tmp, "wx", 0o600);
+      created = true;
       let bytes = 0;
       const counter = new Transform({
         transform(chunk: Buffer, _encoding, callback) {
@@ -556,7 +569,7 @@ async function downloadExport(
       await pipeline(
         Readable.fromWeb(res.body as unknown as Parameters<typeof Readable.fromWeb>[0]),
         counter,
-        createWriteStream(tmp, { mode: 0o600 }),
+        createWriteStream(tmp, { fd }),
         { signal: local.signal },
       );
       if (!force && entryExists(dest.path)) {
@@ -565,7 +578,8 @@ async function downloadExport(
       renameSync(tmp, dest.path);
       return { record, bytes };
     } catch (err) {
-      rmSync(tmp, { force: true });
+      // Only remove what this run created.
+      if (created) rmSync(tmp, { force: true });
       if (signal.aborted) throw new ExportInterrupted();
       if (stalled) {
         throw new OutputError(

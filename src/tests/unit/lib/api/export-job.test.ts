@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Command, CommanderError } from "commander";
 
 import {
   __resetExportRuntimeForTest,
@@ -15,6 +14,7 @@ import {
   prepareExportJob,
   type DownloadTarget,
   type ExportJob,
+  type UsageErrors,
 } from "../../../../lib/api/export-job.js";
 import { __resetRuntimeState, __setClientFactory } from "../../../../lib/api/sdk.js";
 import { finishOutput, OutputExit, withJsonOutput } from "../../../../lib/output.js";
@@ -222,16 +222,27 @@ describe("timing and formatting helpers", () => {
   });
 });
 
+/** What a Commander usage error carries, without Commander itself. */
+class UsageError extends Error {
+  constructor(message: string, public readonly code: string) {
+    super(message);
+  }
+}
+
 describe("prepareExportJob", () => {
-  function command(): Command {
-    return new Command("customers").exitOverride().configureOutput({ writeErr: () => {}, writeOut: () => {} });
+  function command(): UsageErrors {
+    return {
+      error: (message: string, options?: { code?: string }) => {
+        throw new UsageError(message, options?.code ?? "commander.error");
+      },
+    } as UsageErrors;
   }
 
-  function refusal(fn: () => unknown): CommanderError {
+  function refusal(fn: () => unknown): UsageError {
     try {
       fn();
     } catch (e) {
-      if (e instanceof CommanderError) return e;
+      if (e instanceof UsageError) return e;
       throw e;
     }
     throw new Error("expected a usage error");
@@ -241,7 +252,7 @@ describe("prepareExportJob", () => {
     return prepareExportJob({ downloadTo, force }, command(), operation);
   }
 
-  function refused(downloadTo: string, operation = "customers"): CommanderError {
+  function refused(downloadTo: string, operation = "customers"): UsageError {
     return refusal(() => prepare(downloadTo, operation));
   }
 
@@ -626,6 +637,49 @@ describe("finishExport --download-to a file", () => {
     const out = await run({ export: running() }, downloadJob(), { json: true });
     expect(JSON.parse(out.stderr).error.code).toBe("file_exists");
     expect(readFileSync(join(dir, "out.zip"), "utf8")).toBe("someone else");
+  });
+
+  it.skipIf(process.platform === "win32")("streams into a new, private temporary file with an unpredictable name", async () => {
+    const seen: string[] = [];
+    let pulls = 0;
+    useRuntime({
+      fetch: async () =>
+        new Response(
+          new ReadableStream({
+            // The first pull runs when the stream is built; look on the second, mid-download.
+            pull(controller) {
+              if (pulls++ === 0) {
+                controller.enqueue(new Uint8Array([1]));
+                return;
+              }
+              for (const f of readdirSync(dir).filter((n) => n.endsWith(".partial"))) {
+                const stats = lstatSync(join(dir, f));
+                seen.push(`${f} ${stats.isFile()} ${(stats.mode & 0o777).toString(8)}`);
+              }
+              controller.close();
+            },
+          }),
+        ),
+    });
+    const out = await run({ export: completed() }, downloadJob());
+    expect(out.exit).toBeUndefined();
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toMatch(/^\.out\.zip\.[0-9a-f]{12}\.partial true 600$/);
+    expect(leftovers()).toEqual(["out.zip"]);
+  });
+
+  it.skipIf(process.platform === "win32")("never writes through a file or symlink planted at the temporary path", async () => {
+    useRuntime({ tempSuffix: () => "planted" });
+    writeFileSync(join(dir, "victim.txt"), "keep me");
+    symlinkSync(join(dir, "victim.txt"), join(dir, ".out.zip.planted.partial"));
+    const out = await run({ export: completed() }, downloadJob(), { json: true });
+    const { error } = JSON.parse(out.stderr);
+    expect(error.code).toBe("export_download_failed");
+    expect(error.message).toContain("failed: EEXIST.");
+    expect(readFileSync(join(dir, "victim.txt"), "utf8")).toBe("keep me");
+    // Not created by this run, so not removed by it either.
+    expect(lstatSync(join(dir, ".out.zip.planted.partial")).isSymbolicLink()).toBe(true);
+    expect(existsSync(join(dir, "out.zip"))).toBe(false);
   });
 
   it("refuses to replace a file that appeared during the download", async () => {
