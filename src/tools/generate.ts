@@ -452,6 +452,32 @@ function isListOp(cliCommand: string): boolean {
   return cliCommand === "list";
 }
 
+/** Resources whose operations start or report an asynchronous export job. */
+function isExportJobResource(sdkName: string): boolean {
+  return sdkName === "export";
+}
+
+/** After-help block for `--wait` / `--download-to` on an export operation. */
+function exportJobHelp(cliCommand: string): string {
+  const lines = cliCommand === "retrieve"
+    ? [
+        "  Wait for a running export:  chargebee export retrieve <export-id> --wait",
+        "  Download its file:          chargebee export retrieve <export-id> --download-to <file-or-dir>",
+      ]
+    : [
+        `  Start, wait and download:   chargebee export ${cliCommand} --download-to ${cliCommand}.zip`,
+        `  Download into a directory:  chargebee export ${cliCommand} --download-to ./exports`,
+        `  Start and wait only:        chargebee export ${cliCommand} --wait`,
+        "  Resume after 15 minutes:    chargebee export retrieve <export-id> --download-to <file-or-dir>",
+      ];
+  const notes = [
+    "  Waiting stops after 15 minutes; the export keeps running and can be resumed.",
+    "  A path without an extension gets the export's own (.zip). A directory must already exist;",
+    "  the file is then named <operation>-<export-id>.zip.",
+  ];
+  return `\n${sectionTitle("WAIT AND DOWNLOAD")}\n${lines.join("\n")}\n\n${notes.join("\n")}\n`;
+}
+
 function generateResourceFile(r: Resource): string {
   const L: string[] = [];
 
@@ -467,10 +493,15 @@ function generateResourceFile(r: Resource): string {
   if (hasIdOp) stdinFns.push("takeResourceId");
   if (r.operations.some((op) => !op.hasId)) stdinFns.push("readJsonMarker");
   if (hasListOp) stdinFns.push("warnBareJsonFilters");
+  // Export jobs can wait for completion and download the file (export-job.ts).
+  const exportJob = isExportJobResource(r.sdkName);
 
   L.push(`import { Option, type Command } from "commander";\n`);
   L.push(`import { ${sdkImports} } from "../../lib/api/sdk.js";`);
-  L.push(`import { handleSdkError, printResult } from "../../lib/api/print.js";`);
+  L.push(`import { ${exportJob ? "handleSdkError" : "handleSdkError, printResult"} } from "../../lib/api/print.js";`);
+  if (exportJob) {
+    L.push(`import { finishExport, prepareExportJob } from "../../lib/api/export-job.js";`);
+  }
   L.push(`import { ${hasIdOp ? "assertResourceId, " : ""}handleCodeSample } from "../../lib/api/generated-command.js";`);
   if (hasListOp) {
     L.push(`import { warnBareListFilters } from "../../lib/codesample/index.js";`);
@@ -506,9 +537,12 @@ function generateResourceFile(r: Resource): string {
     const isWrite =
       op.method.toUpperCase() !== "GET" && !isReadOnlyOperation(`${r.sdkName}.${op.sdkAction}`);
     const list = isListOp(op.cliCommand);
+    const jobOpts = exportJob ? "; wait?: boolean; downloadTo?: string; force?: boolean" : "";
     const optsType = isWrite
-      ? `{ data?: string[]; codeSample?: string; pcVersion?: string; allowWrite?: boolean; yes?: boolean }`
-      : `{ data?: string[]; codeSample?: string; pcVersion?: string }`;
+      ? `{ data?: string[]; codeSample?: string; pcVersion?: string; allowWrite?: boolean; yes?: boolean${jobOpts} }`
+      : `{ data?: string[]; codeSample?: string; pcVersion?: string${jobOpts} }`;
+    const prepareJob = `      const job = prepareExportJob(opts, command, "${op.cliCommand}");`;
+    const printCall = exportJob ? `        await finishExport(result, job);` : `        printResult(result);`;
     const writeCheck = `      await ensureWriteAllowed("${op.method}", "${r.cliName} ${op.cliCommand}", opts);`;
     const dataHelp = list
       ? "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted."
@@ -539,6 +573,12 @@ function generateResourceFile(r: Resource): string {
       // Deprecated alias kept for scripts written against v1.5.1; remove in the next major.
       L.push(`    .addOption(new Option("-y, --yes", "Deprecated alias for --allow-write").hideHelp())`);
     }
+    if (exportJob) {
+      L.push(`    .option("--wait", "Wait up to 15 minutes for the export to finish, then print it")`);
+      L.push(`    .option("--download-to <path>", "Download the finished export to a file or an existing directory (implies --wait)")`);
+      L.push(`    .option("--force", "Overwrite an existing file when downloading")`);
+      L.push(`    .addHelpText("after", ${JSON.stringify(exportJobHelp(op.cliCommand))})`);
+    }
     if (list) {
       L.push(`    .addHelpText("after", "${listHelp}")`);
     }
@@ -556,6 +596,7 @@ function generateResourceFile(r: Resource): string {
       L.push(`    .action(async (id: string | undefined, json: string | undefined, opts: ${optsType}, command: Command) => {`);
       L.push(`      const resource = takeResourceId(id, json, command);`);
       L.push(`      const params = await loadOperationParams(opts.data ?? [], resource.fromStdin, command, ${paramOpts});`);
+      if (exportJob) L.push(prepareJob);
       emitCatalogThenSample();
       if (list) {
         L.push(`      if (resource.fromStdin) warnBareJsonFilters(params, "${r.cliName}");`);
@@ -567,13 +608,14 @@ function generateResourceFile(r: Resource): string {
       L.push(`      try {`);
       L.push(`        const client = await getClient();`);
       L.push(`        const result = await (client as any).${r.sdkName}.${op.sdkAction}(resource.id, ${sdkParams});`);
-      L.push(`        printResult(result);`);
+      L.push(printCall);
       L.push(`      } catch (e) { handleSdkError(e); }`);
       L.push(`    });\n`);
     } else {
       L.push(`    .action(async (json: string | undefined, opts: ${optsType}, command: Command) => {`);
       L.push(`      const fromStdin = readJsonMarker(json, command);`);
       L.push(`      const params = await loadOperationParams(opts.data ?? [], fromStdin, command, ${paramOpts});`);
+      if (exportJob) L.push(prepareJob);
       emitCatalogThenSample();
       if (list) {
         L.push(`      if (fromStdin) warnBareJsonFilters(params, "${r.cliName}");`);
@@ -583,7 +625,7 @@ function generateResourceFile(r: Resource): string {
       L.push(`      try {`);
       L.push(`        const client = await getClient();`);
       L.push(`        const result = await (client as any).${r.sdkName}.${op.sdkAction}(${sdkParams});`);
-      L.push(`        printResult(result);`);
+      L.push(printCall);
       L.push(`      } catch (e) { handleSdkError(e); }`);
       L.push(`    });\n`);
     }
