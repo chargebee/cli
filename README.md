@@ -159,6 +159,17 @@ For API parameters and operations:
 chargebee docs <resource> <operation>
 ```
 
+## Exports
+
+Start an export, wait for it and download the file in one command:
+
+```bash
+chargebee export customers -d export_type=data --download-to customers.zip
+chargebee export customers --download-to ./exports   # saved as ./exports/customers-<export-id>.zip
+```
+
+`--download-to` takes a file path or an existing directory. A name without an extension gets `.zip`, and `--force` overwrites an existing file. `--wait` waits without downloading. Waiting stops after 15 minutes, but the export keeps running; resume with `chargebee export retrieve <export-id> --download-to customers.zip`.
+
 ## Generate SDK Code
 
 Use `--code-sample <language>` to generate runnable SDK code instead of making the API request:

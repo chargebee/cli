@@ -103,6 +103,18 @@ Retrieve:
 chargebee subscription retrieve sub_123
 ```
 
+Export to a file (start, wait and download in one command; safe in cron and CI):
+
+```bash
+chargebee export customers -d export_type=data --download-to customers.zip
+```
+
+The CLI waits up to 15 minutes. Large sites can take longer: if the wait times out or is interrupted, the export keeps running on Chargebee; finish it with the command the CLI prints:
+
+```bash
+chargebee export retrieve <export-id> --download-to customers.zip
+```
+
 ## 5. Create or Modify a Resource
 
 Before writing:

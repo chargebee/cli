@@ -189,6 +189,34 @@ echo '{"status":{"in":["active","paused"]}}' | chargebee subscription list -
 
 Bracket keys are accepted too: `{ "email[is]": "ada@example.com" }` encodes the same as `{ "email": { "is": "ada@example.com" } }`.
 
+### Exports
+
+`chargebee export <resource>` starts an export job on Chargebee and prints it once. `chargebee export retrieve <export-id>` checks its status. Both accept:
+
+| Flag | Meaning |
+|---|---|
+| `--wait` | Poll until the export is `completed` or `failed` (up to 15 minutes), then print the final `{ export }`. |
+| `--download-to <path>` | Implies `--wait`. Download the file and print `{ export, file: { path, bytes } }`, where `path` is the absolute path actually written. |
+| `--force` | Overwrite an existing file. Needs `--download-to`. |
+
+`--download-to` accepts:
+
+- **A file path** whose directory exists. A name without an extension gets the export's own (`.zip`). A different extension, such as `customers.csv`, is refused, because exports are zip files of CSVs.
+- **An existing directory**, with or without a trailing `/`. The file is saved inside it as `<operation>-<export-id>.zip`. A missing directory is an error; the CLI never creates directories.
+
+```bash
+chargebee export customers -d export_type=data --download-to customers.zip
+chargebee export invoices -d "invoice[status][is]=paid" --download-to ./exports
+chargebee export retrieve <export-id> --download-to customers.zip   # resume after a timeout
+```
+
+- The path, its directory and write access are checked before the export starts, so a bad path never leaves an export running. An existing file is refused unless `--force` is given. The file is written with owner-only permissions.
+- Status checks start 10 s after the export and back off to one a minute. Waiting stops after 15 minutes. The export keeps running on Chargebee; resume with `export retrieve <export-id> --wait` or `--download-to`.
+- Quote paths with spaces, but keep `~` outside the quotes (`~/"My Exports"`); the shell expands `~`, not the CLI.
+- Progress goes to stderr in human mode only; `--json` still prints one value.
+- Exit codes: failed export: exit 1, `export_failed`. Timeout: exit 1, `export_timeout`. Ctrl+C: exit 130, `export_interrupted`. Download problems: exit 1, `export_download_failed`, `file_exists` or `extension_mismatch`.
+- Exports never need `--allow-write`, even on live sites. `--code-sample` ignores these flags.
+
 ## Code Samples
 
 Generate SDK code instead of executing the API request:
