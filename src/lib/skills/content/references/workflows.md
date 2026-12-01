@@ -201,6 +201,15 @@ chargebee listen \
 
 There is no event-type filter; events for the site are forwarded to the configured URL.
 
+Replay a past event to the local handler, for example after fixing a handler that failed on it:
+
+```bash
+chargebee event list -d 'webhook_status[is]=failed' -d limit=5
+chargebee event replay <event-id> --forward-to localhost:3000/webhook
+```
+
+`event replay` is available only for test sites and sends only to `localhost`, `127.0.0.1` or `::1`; there is no override. It exits non-zero when the handler returns a non-2xx status (exit 1) or can't be reached (exit 7). The body is the event's current state, not the exact original delivery. To deliver to a deployed endpoint, the user must use Resend on the event page.
+
 ## 9. AI Agent Setup
 
 Install the Chargebee skill:
@@ -244,4 +253,5 @@ If a project skill path resolves to a global installation, it is global only: pr
 | Unknown command/resource | Run `chargebee resources` or `chargebee <resource> --help`. |
 | Code sample unavailable | Use `chargebee docs <resource> <operation>` for the API reference and construct the request from the documented parameters. |
 | Webhook listen blocked | Use a test site. |
+| Event replay target refused | Replay only sends to this machine; use a `localhost` URL, or ask the user to use Resend on the event page. |
 | CLI bug or rough edge | Run `chargebee feedback "what happened"`. |

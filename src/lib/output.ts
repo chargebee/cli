@@ -79,8 +79,8 @@ export function finishOutput(exitCode = 0, code = "command_failed", details?: un
 }
 
 /** Preserve existing exit codes while flushing the structured outcome first. */
-export function exitCommand(code: number, errorCode?: string): never {
-  finishOutput(code, errorCode);
+export function exitCommand(code: number, errorCode?: string, details?: unknown): never {
+  finishOutput(code, errorCode, details);
   // Let the entry point return normally so Node can flush piped JSON in full.
   if (isJsonMode()) throw new OutputExit(code);
   process.exit(code);

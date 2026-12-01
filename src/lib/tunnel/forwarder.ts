@@ -23,7 +23,7 @@ export type ForwardTargetResult =
   | { error: string };
 
 /** `localhost`, any 127.0.0.0/8 address, or the IPv6 loopback (brackets already stripped). */
-function isLoopbackHost(hostname: string): boolean {
+export function isLoopbackHost(hostname: string): boolean {
   return (
     hostname === "localhost" ||
     hostname === "::1" ||
@@ -35,6 +35,18 @@ const FORWARD_TO_EXAMPLE = "Example: --forward-to http://localhost:3000/webhook"
 
 /** Chargebee event type names are lowercase dotted/underscored slugs; anything else can't be a real one. */
 const EVENT_TYPE_HEADER_RE = /^[a-z0-9_.:-]+$/;
+
+/**
+ * Set `X-Chargebee-Event-Type` so a handler can branch without parsing the body.
+ * Shared by `listen` and `event replay` so both deliver the same header. A value
+ * that isn't a valid event-type slug is untrusted and the header is left out
+ * rather than passed through.
+ */
+export function setEventTypeHeader(headers: Headers, eventType: unknown): void {
+  if (typeof eventType === "string" && EVENT_TYPE_HEADER_RE.test(eventType)) {
+    headers.set("X-Chargebee-Event-Type", eventType);
+  }
+}
 
 /**
  * Validate and normalize a `--forward-to` value into an absolute http(s) URL.
@@ -117,9 +129,7 @@ export async function forward(
       headers.set(k, v);
     }
   }
-  if (EVENT_TYPE_HEADER_RE.test(msg.event_type)) {
-    headers.set("X-Chargebee-Event-Type", msg.event_type);
-  }
+  setEventTypeHeader(headers, msg.event_type);
 
   const resp = await fetchImpl(targetURL, {
     method: msg.method,
