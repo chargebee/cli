@@ -1,6 +1,6 @@
 /**
- * Isolated CLI tests for `chargebee event replay`. The SDK client is a fake and
- * the "local handler" is a Bun.serve bound to 127.0.0.1 — no external network.
+ * Isolated CLI tests for `chargebee event replay`. The SDK client is a fake, the
+ * local handler is a fetch stub and DNS lookups are stubbed — no network.
  */
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { __resetRuntimeState } from "../../lib/api/sdk.js";
+import { __setFetchForTest } from "../../lib/tunnel/forwarder.js";
 import { __setLookupForTest, ReplayErrorCode } from "../../lib/tunnel/replay.js";
 import { takeTelemetryError } from "../../lib/telemetry/error.js";
 import {
@@ -21,26 +22,23 @@ import {
 
 const env = createEnvPatcher();
 
-type Seen = { headers: Record<string, string>; body: string };
+type Seen = { url: string; headers: Record<string, string>; body: string };
 
 let configDir: string;
 let restoreStderrTty: (() => void) | undefined;
-let servers: { stop(force?: boolean): void }[] = [];
 
-function startHandler(status: number, headers: Record<string, string> = {}) {
+const HANDLER_URL = "http://127.0.0.1:3000/webhooks";
+
+/** Stand in for the local handler: record each request and reply with `status`. */
+function stubHandler(status: number, headers: Record<string, string> = {}) {
   const seen: Seen[] = [];
-  const server = Bun.serve({
-    hostname: "127.0.0.1",
-    port: 0,
-    async fetch(req) {
-      const h: Record<string, string> = {};
-      req.headers.forEach((v, k) => { h[k] = v; });
-      seen.push({ headers: h, body: await req.text() });
-      return new Response(status === 204 ? null : "handler body", { status, headers });
-    },
+  __setFetchForTest(async (input, init = {}) => {
+    const h: Record<string, string> = {};
+    new Headers(init.headers).forEach((v, k) => { h[k] = v; });
+    seen.push({ url: String(input), headers: h, body: String(init.body ?? "") });
+    return new Response(status === 204 ? null : "handler body", { status, headers });
   });
-  servers.push(server);
-  return { url: `http://127.0.0.1:${server.port}/webhooks`, seen, port: server.port };
+  return { url: HANDLER_URL, seen };
 }
 
 function testSite(): ClientConstruction[] {
@@ -60,13 +58,14 @@ beforeEach(() => {
   restoreStderrTty = setStderrIsTTY(false);
   takeTelemetryError();
   __resetRuntimeState();
+  __setLookupForTest(async () => [{ address: "127.0.0.1", family: 4 }]);
 });
 
 afterEach(() => {
   env.restore();
   restoreStderrTty?.();
   restoreStderrTty = undefined;
-  for (const s of servers.splice(0)) s.stop(true);
+  __setFetchForTest(null);
   __setLookupForTest(null);
   uninstallFakeClient();
   __resetRuntimeState();
@@ -76,7 +75,7 @@ afterEach(() => {
 describe("chargebee event replay", () => {
   it("POSTs the retrieved event to the local handler and reports its status", async () => {
     testSite();
-    const h = startHandler(200);
+    const h = stubHandler(200);
     const { stdout, stderr, exitCode } = await runCli(["event", "replay", "ev_123", "--forward-to", h.url]);
     expect(exitCode).toBe(0);
     expect(h.seen).toHaveLength(1);
@@ -96,16 +95,16 @@ describe("chargebee event replay", () => {
 
   it("accepts a bare port as --forward-to", async () => {
     testSite();
-    __setLookupForTest(async () => [{ address: "127.0.0.1", family: 4 }]);
-    const h = startHandler(204);
-    const { exitCode } = await runCli(["event", "replay", "ev_123", "-f", String(h.port)]);
+    const h = stubHandler(204);
+    const { exitCode } = await runCli(["event", "replay", "ev_123", "-f", "3000"]);
     expect(exitCode).toBe(0);
     expect(h.seen).toHaveLength(1);
+    expect(h.seen[0]!.url).toBe("http://localhost:3000");
   });
 
   it("prints a structured result with --json", async () => {
     testSite();
-    const h = startHandler(201);
+    const h = stubHandler(201);
     const { stdout, stderr, exitCode } = await runCli(["event", "replay", "ev_123", "--forward-to", h.url, "--json"]);
     expect(exitCode).toBe(0);
     expect(stderr).toBe("");
@@ -121,7 +120,7 @@ describe("chargebee event replay", () => {
 
   it("exits 1 when the handler returns an error status", async () => {
     testSite();
-    const h = startHandler(500);
+    const h = stubHandler(500);
     const { stdout, stderr, exitCode } = await runCli(["event", "replay", "ev_123", "--forward-to", h.url]);
     expect(exitCode).toBe(1);
     expect(stdout).toMatch(/subscription_created → 500 \(\d+ ms\) \(non-2xx\)/);
@@ -131,7 +130,7 @@ describe("chargebee event replay", () => {
 
   it("reports an error status as a JSON error with details", async () => {
     testSite();
-    const h = startHandler(422);
+    const h = stubHandler(422);
     const { stdout, stderr, exitCode } = await runCli(["event", "replay", "ev_123", "--forward-to", h.url, "--json"]);
     expect(exitCode).toBe(1);
     expect(stdout).toBe("");
@@ -145,28 +144,28 @@ describe("chargebee event replay", () => {
 
   it("explains a 404 as a path that has no route", async () => {
     testSite();
-    const h = startHandler(404);
+    const h = stubHandler(404);
     const { stderr, exitCode } = await runCli(["event", "replay", "ev_123", "--forward-to", h.url]);
     expect(exitCode).toBe(1);
     expect(stderr).toBe(
-      `Your server on 127.0.0.1:${h.port} is running, but nothing handles /webhooks. Check that the path in --forward-to matches your webhook route.`,
+      `Your server on 127.0.0.1:3000 is running, but nothing handles /webhooks. Check that the path in --forward-to matches your webhook route.`,
     );
   });
 
   it("exits 1 on a redirect and does not follow it", async () => {
     testSite();
-    const elsewhere = startHandler(200);
-    const h = startHandler(302, { location: elsewhere.url });
+    const elsewhere = "http://127.0.0.1:4000/elsewhere";
+    const h = stubHandler(302, { location: elsewhere });
     const { stderr, exitCode } = await runCli(["event", "replay", "ev_123", "--forward-to", h.url]);
     expect(exitCode).toBe(1);
-    expect(elsewhere.seen).toHaveLength(0);
-    expect(stderr).toContain(`Your handler redirected to ${elsewhere.url}. Replay doesn't follow redirects`);
+    expect(h.seen).toHaveLength(1);
+    expect(stderr).toContain(`Your handler redirected to ${elsewhere}. Replay doesn't follow redirects`);
   });
 
   it("exits 7 when the handler can't be reached", async () => {
     testSite();
-    const h = startHandler(200);
-    servers.pop()!.stop(true);
+    const h = stubHandler(200);
+    __setFetchForTest(async () => { throw new TypeError("fetch failed"); });
     const { stdout, stderr, exitCode } = await runCli(["event", "replay", "ev_123", "--forward-to", h.url, "--json"]);
     expect(exitCode).toBe(7);
     expect(stdout).toBe("");
@@ -209,7 +208,7 @@ describe("chargebee event replay", () => {
     env.set("CHARGEBEE_API_KEY", "live_xxx");
     const constructions: ClientConstruction[] = [];
     installFakeClient({ constructions });
-    const h = startHandler(200);
+    const h = stubHandler(200);
     const { stderr, exitCode } = await runCli(["event", "replay", "ev_123", "--forward-to", h.url, "--json"]);
     expect(exitCode).toBe(1);
     const { error } = JSON.parse(stderr);
@@ -223,7 +222,7 @@ describe("chargebee event replay", () => {
 
   it("reports an unknown event as an API error", async () => {
     testSite();
-    const h = startHandler(200);
+    const h = stubHandler(200);
     const { stderr, exitCode } = await runCli(["event", "replay", "ev_missing", "--forward-to", h.url, "--json"]);
     expect(exitCode).toBe(5);
     expect(JSON.parse(stderr).error).toMatchObject({ code: "api_error" });
@@ -231,7 +230,7 @@ describe("chargebee event replay", () => {
   });
 
   it("exits 3 when no site is configured", async () => {
-    const h = startHandler(200);
+    const h = stubHandler(200);
     const { exitCode } = await runCli(["event", "replay", "ev_123", "--forward-to", h.url, "--json"]);
     expect(exitCode).toBe(3);
     expect(h.seen).toHaveLength(0);
@@ -239,7 +238,7 @@ describe("chargebee event replay", () => {
 
   it("rejects an invalid event id", async () => {
     testSite();
-    const h = startHandler(200);
+    const h = stubHandler(200);
     const { stderr, exitCode } = await runCli(["event", "replay", "../x", "--forward-to", h.url]);
     expect(exitCode).not.toBe(0);
     expect(stderr).toContain(`invalid id "../x"`);
@@ -266,7 +265,7 @@ describe("chargebee event replay", () => {
   it("honours --use-profile", async () => {
     const constructions: ClientConstruction[] = [];
     installFakeClient({ constructions });
-    const h = startHandler(200);
+    const h = stubHandler(200);
     const { exitCode, stderr } = await runCli(["event", "replay", "ev_123", "--forward-to", h.url, "--use-profile", "nope"]);
     expect(stderr).not.toContain("--use-profile is only valid");
     expect(exitCode).not.toBe(0);

@@ -1,7 +1,7 @@
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 
-import { isLoopbackHost, resolveForwardTarget, setEventTypeHeader } from "./forwarder.js";
+import { fetchLocalHandler, isLoopbackHost, resolveForwardTarget, setEventTypeHeader } from "./forwarder.js";
 
 /**
  * `chargebee event replay`: the CLI POSTs a past event to a handler on this
@@ -31,17 +31,16 @@ export const REPLAY_TIMEOUT_MS = 8000;
 const LOOPBACK_ONLY =
   "replay only sends to this machine (localhost, 127.0.0.1, ::1). To deliver to a deployed endpoint, use Resend on the event page.";
 
-export type LookupFn = (hostname: string) => Promise<Array<{ address: string; family: number }>>;
+export type LookupFn = (
+  hostname: string,
+  options: { all: true; verbatim: true },
+) => Promise<Array<{ address: string; family: number }>>;
 
-function systemLookup(hostname: string): ReturnType<LookupFn> {
-  return lookup(hostname, { all: true, verbatim: true });
-}
-
-let lookupImpl: LookupFn = systemLookup;
+let lookupImpl: LookupFn = lookup;
 
 /** TEST-ONLY: replace the DNS lookup (pass null to restore). */
 export function __setLookupForTest(fn: LookupFn | null): void {
-  lookupImpl = fn ?? systemLookup;
+  lookupImpl = fn ?? lookup;
 }
 
 function hostnameOf(url: string): string {
@@ -101,7 +100,7 @@ export async function checkLoopbackResolution(url: string): Promise<string | und
   if (isIP(hostname)) return undefined;
   let addresses: Array<{ address: string }>;
   try {
-    addresses = await lookupImpl(hostname);
+    addresses = await lookupImpl(hostname, { all: true, verbatim: true });
   } catch (err) {
     return `Could not resolve ${hostname}: ${err instanceof Error ? err.message : String(err)}`;
   }
@@ -138,7 +137,7 @@ export async function sendReplay(
   const started = performance.now();
   let resp: Response;
   try {
-    resp = await fetch(url, {
+    resp = await fetchLocalHandler(url, {
       method: "POST",
       headers,
       body: JSON.stringify(event),
