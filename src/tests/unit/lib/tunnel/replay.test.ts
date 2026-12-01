@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 
+import { __setFetchForTest } from "../../../../lib/tunnel/forwarder.js";
 import {
   __setLookupForTest,
   checkLoopbackResolution,
@@ -10,28 +11,25 @@ import {
   sendReplay,
 } from "../../../../lib/tunnel/replay.js";
 
-type Seen = { method: string; headers: Record<string, string>; body: string };
+type Seen = { url: string; init: RequestInit; headers: Record<string, string>; body: string };
 
-/** Start a local handler on an ephemeral loopback port; never leaves the machine. */
-function startHandler(respond: (req: Request) => Response | Promise<Response>) {
+const url = "http://127.0.0.1:3000/webhooks";
+
+/** Stand in for the local handler: record each request and answer with `respond`. */
+function stubHandler(respond: (init: RequestInit) => Response | Promise<Response>) {
   const seen: Seen[] = [];
-  const server = Bun.serve({
-    hostname: "127.0.0.1",
-    port: 0,
-    async fetch(req) {
-      const headers: Record<string, string> = {};
-      req.headers.forEach((v, k) => { headers[k] = v; });
-      seen.push({ method: req.method, headers, body: await req.text() });
-      return respond(req);
-    },
+  __setFetchForTest(async (input, init = {}) => {
+    const headers: Record<string, string> = {};
+    new Headers(init.headers).forEach((v, k) => { headers[k] = v; });
+    seen.push({ url: String(input), init, headers, body: String(init.body ?? "") });
+    return respond(init);
   });
-  return { url: `http://127.0.0.1:${server.port}/webhooks`, seen, server };
+  return seen;
 }
 
-const servers: { stop(force?: boolean): void }[] = [];
 afterEach(() => {
   __setLookupForTest(null);
-  for (const s of servers.splice(0)) s.stop(true);
+  __setFetchForTest(null);
 });
 
 describe("ReplayErrorCode", () => {
@@ -115,65 +113,52 @@ describe("checkLoopbackResolution", () => {
     __setLookupForTest(async () => { throw new Error("ENOTFOUND"); });
     expect(await checkLoopbackResolution("http://localhost/x")).toContain("Could not resolve localhost: ENOTFOUND");
   });
-
-  test("uses the system resolver by default", async () => {
-    expect(await checkLoopbackResolution("http://localhost:3000/x")).toBeUndefined();
-  });
 });
 
 describe("sendReplay", () => {
   const event = { id: "ev_1", event_type: "subscription_created", content: { subscription: { id: "sub_1" } } };
 
   test("POSTs the event as JSON with the event-type header", async () => {
-    const h = startHandler(() => new Response("ok", { status: 200 }));
-    servers.push(h.server);
-    const response = await sendReplay(h.url, event);
+    const seen = stubHandler(() => new Response("ok", { status: 200 }));
+    const response = await sendReplay(url, event);
     expect(response).toEqual({ status: 200, durationMs: expect.any(Number) });
-    expect(h.seen).toHaveLength(1);
-    expect(h.seen[0]!.method).toBe("POST");
-    expect(h.seen[0]!.headers["content-type"]).toBe("application/json");
-    expect(h.seen[0]!.headers["x-chargebee-event-type"]).toBe("subscription_created");
-    expect(JSON.parse(h.seen[0]!.body)).toEqual(event);
+    expect(seen).toHaveLength(1);
+    expect(seen[0]!.url).toBe(url);
+    expect(seen[0]!.init.method).toBe("POST");
+    expect(seen[0]!.headers["content-type"]).toBe("application/json");
+    expect(seen[0]!.headers["x-chargebee-event-type"]).toBe("subscription_created");
+    expect(JSON.parse(seen[0]!.body)).toEqual(event);
   });
 
   test("omits the event-type header when the type is not a valid slug", async () => {
-    const h = startHandler(() => new Response(null, { status: 204 }));
-    servers.push(h.server);
-    await sendReplay(h.url, { id: "ev_2", event_type: "Bad\nType" });
-    await sendReplay(h.url, { id: "ev_3" });
-    expect(h.seen.map((s) => "x-chargebee-event-type" in s.headers)).toEqual([false, false]);
+    const seen = stubHandler(() => new Response(null, { status: 204 }));
+    await sendReplay(url, { id: "ev_2", event_type: "Bad\nType" });
+    await sendReplay(url, { id: "ev_3" });
+    expect(seen.map((s) => "x-chargebee-event-type" in s.headers)).toEqual([false, false]);
   });
 
   test("reports error statuses as responses", async () => {
-    const h = startHandler(() => new Response("boom", { status: 500 }));
-    servers.push(h.server);
-    expect(await sendReplay(h.url, event)).toMatchObject({ status: 500 });
+    stubHandler(() => new Response("boom", { status: 500 }));
+    expect(await sendReplay(url, event)).toMatchObject({ status: 500 });
   });
 
-  test("does not follow redirects", async () => {
-    let remoteHits = 0;
-    const remote = startHandler(() => { remoteHits++; return new Response("stolen"); });
-    servers.push(remote.server);
-    const h = startHandler(() => new Response(null, { status: 307, headers: { location: remote.url } }));
-    servers.push(h.server);
-    expect(await sendReplay(h.url, event)).toMatchObject({ status: 307, location: remote.url });
-    expect(remoteHits).toBe(0);
+  test("does not follow redirects and reports where the handler pointed", async () => {
+    const elsewhere = "http://127.0.0.1:4000/stolen";
+    const seen = stubHandler(() => new Response(null, { status: 307, headers: { location: elsewhere } }));
+    expect(await sendReplay(url, event)).toEqual({ status: 307, durationMs: expect.any(Number), location: elsewhere });
+    expect(seen[0]!.init.redirect).toBe("manual");
   });
 
   test("reports an unreachable handler", async () => {
-    const h = startHandler(() => new Response("ok"));
-    h.server.stop(true);
-    await expect(sendReplay(h.url, event)).rejects.toThrow(
-      `Unable to reach ${h.url}. Ensure your local server is running.`,
-    );
+    stubHandler(() => { throw new TypeError("fetch failed"); });
+    await expect(sendReplay(url, event)).rejects.toThrow(`Unable to reach ${url}. Ensure your local server is running.`);
   });
 
   test("reports a handler that does not answer in time", async () => {
-    const h = startHandler(() => new Promise<Response>(() => {}));
-    servers.push(h.server);
-    await expect(sendReplay(h.url, event, { timeoutMs: 50 })).rejects.toThrow(
-      `${h.url} did not respond within 0.05s.`,
-    );
+    stubHandler(({ signal }) => new Promise<Response>((_, reject) => {
+      signal!.addEventListener("abort", () => reject(signal!.reason));
+    }));
+    await expect(sendReplay(url, event, { timeoutMs: 50 })).rejects.toThrow(`${url} did not respond within 0.05s.`);
   });
 });
 

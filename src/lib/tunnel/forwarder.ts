@@ -18,6 +18,11 @@ export function __setFetchForTest(fn: FetchFn | null): void {
 
 let fetchImpl: FetchFn = globalThis.fetch.bind(globalThis) as FetchFn;
 
+/** Send a request to the developer's local handler (replaced by `__setFetchForTest`). */
+export function fetchLocalHandler(url: string, init: RequestInit): Promise<Response> {
+  return fetchImpl(url, init);
+}
+
 export type ForwardTargetResult =
   | { url: string; warning?: string }
   | { error: string };
