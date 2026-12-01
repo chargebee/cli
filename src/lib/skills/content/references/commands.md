@@ -201,8 +201,8 @@ Bracket keys are accepted too: `{ "email[is]": "ada@example.com" }` encodes the 
 
 `--download-to` accepts:
 
-- **A file path** whose directory exists. A name without an extension gets the export's own (`.zip`). A different extension, such as `customers.csv`, is refused, because exports are zip files of CSVs.
-- **An existing directory**, with or without a trailing `/`. The file is saved inside it as `<operation>-<export-id>.zip`. A missing directory is an error; the CLI never creates directories.
+- **A file path** whose directory exists. The extension comes from the finished export's `mime_type`: `zip` for the data exports (a zip of CSV files), and possibly `pdf` for the deprecated revenue reports. A name without an extension gets it added (`customers` → `customers.zip`). A different extension, such as `customers.csv`, is refused.
+- **An existing directory**, with or without a trailing `/`. The file is saved inside it as `<operation>-<export-id>.<ext>`, e.g. `customers-<export-id>.zip`. A missing directory is an error; the CLI never creates directories.
 
 ```bash
 chargebee export customers -d export_type=data --download-to customers.zip
@@ -210,7 +210,8 @@ chargebee export invoices -d "invoice[status][is]=paid" --download-to ./exports
 chargebee export retrieve <export-id> --download-to customers.zip   # resume after a timeout
 ```
 
-- The path, its directory and write access are checked before the export starts, so a bad path never leaves an export running. An existing file is refused unless `--force` is given. The file is written with owner-only permissions.
+- The path, its directory, write access and an existing file are checked before the export starts. For data exports the extension is checked then too, so a bad path doesn't leave an export running. For `export retrieve`, `deferred-revenue` and `revenue-recognition` the file type is only known once the export finishes, so their extension is checked after completion. The export is still on Chargebee, and the error prints a retry command with the corrected name.
+- An existing file is refused unless `--force` is given. The file is written with owner-only permissions, through a new temporary file that is renamed into place.
 - Status checks start 10 s after the export and back off to one a minute. Waiting stops after 15 minutes. The export keeps running on Chargebee; resume with `export retrieve <export-id> --wait` or `--download-to`.
 - Quote paths with spaces, but keep `~` outside the quotes (`~/"My Exports"`); the shell expands `~`, not the CLI.
 - Progress goes to stderr in human mode only; `--json` still prints one value.
