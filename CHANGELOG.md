@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.5.5](https://github.com/chargebee/cli/compare/v1.5.4...v1.5.5) (2026-12-02)
+
+
+### Bug Fixes
+
+* **cli:** add event replay command ([337e3c8](https://github.com/chargebee/cli/commit/337e3c87aa7ae49f02ede0506ab4c7ab363287e8))
+* **cli:** create export temp files exclusively; qualify extension docs ([6711436](https://github.com/chargebee/cli/commit/6711436f491d87dbb236dde3dc2ee364ea0af814))
+* **cli:** wait for and download exports ([128862b](https://github.com/chargebee/cli/commit/128862b72ab59de7d3ff47a903d903ff9ebcaee1))
+
 ## [1.5.4](https://github.com/chargebee/cli/compare/v1.5.3...v1.5.4) (2026-11-27)
 
 
