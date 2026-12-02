@@ -204,6 +204,14 @@ chargebee listen --forward-to http://localhost:3000/webhooks --json
 
 Press `Ctrl+C` to stop listening.
 
+To send a past event (for example, one your handler failed on) to your local handler again:
+
+```bash
+chargebee event replay event-id --forward-to http://localhost:3000/webhooks
+```
+
+Replay works on test sites only and sends only to this machine (`localhost`, `127.0.0.1`, `::1`). It sends the event as `chargebee event retrieve` returns it now, so fields such as `webhook_status` show its current state. To deliver an event to a deployed endpoint, use **Resend** on the event page in Chargebee.
+
 ## Use with AI Agents
 
 Install Chargebee skills for your coding agent:

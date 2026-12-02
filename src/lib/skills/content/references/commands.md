@@ -291,6 +291,7 @@ chargebee auth status
 |---|---|
 | `chargebee docs [resource] [operation]` | Browse API documentation. |
 | `chargebee listen --forward-to <url>` | Forward test-site webhooks to a local URL. The URL is required. |
+| `chargebee event replay <event-id> --forward-to <url>` | Send a past test-site event to a local handler (loopback URLs only). `--json` prints `event_id`, `event_type`, `url`, `status`, `duration_ms`. |
 | `chargebee resources` | List callable API resources. |
 | `chargebee skills add\|list\|update\|remove` | Manage installed agent skills. |
 | `chargebee alias set\|remove\|show` | Manage the shell alias. |

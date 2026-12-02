@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+import type { Command } from "commander";
 
 import { buildProgram } from "../../program.js";
 import { runCli } from "../../lib/test-support/_helpers.js";
@@ -22,6 +23,9 @@ const previousNames: Record<string, Record<string, string>> = {
   },
 };
 
+/** Built-in subcommands (e.g. `event replay`) attach to generated groups but have no --data and no operation ID. */
+const isGenerated = (operation: Command) => operation.options.some((option) => option.long === "--data");
+
 describe("generated API operation names", () => {
   it("maps every generated command and alias to its OpenAPI operation IDs", () => {
     const program = buildProgram("test");
@@ -31,7 +35,7 @@ describe("generated API operation names", () => {
     for (const resource of resources) {
       const mapped = docsOperationIds[resource.name()];
       expect(mapped).toBeDefined();
-      for (const operation of resource.commands) {
+      for (const operation of resource.commands.filter(isGenerated)) {
         expect(mapped[operation.name()]).toBeDefined();
         for (const alias of operation.aliases()) {
           expect(mapped[alias]).toEqual(mapped[operation.name()]);

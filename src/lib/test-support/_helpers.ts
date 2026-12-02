@@ -82,6 +82,31 @@ export function installFakeClient(opts: FakeClientOptions): void {
       item: {
         list: async () => sdkResult({ list: [{ item: { id: `item_${site}` } }] }),
       },
+      event: {
+        retrieve: async (id: string) => {
+          if (id === "ev_missing") {
+            throw {
+              message: `Sorry, we couldn't find that resource`,
+              type: "invalid_request",
+              api_error_code: "resource_not_found",
+              http_status_code: 404,
+              headers: { "content-type": "application/json" },
+            };
+          }
+          return sdkResult({
+            event: {
+              id,
+              occurred_at: 1764374400,
+              source: "admin_console",
+              object: "event",
+              api_version: "v2",
+              event_type: "subscription_created",
+              webhook_status: "failed",
+              content: { subscription: { id: `sub_${site}` } },
+            },
+          });
+        },
+      },
       estimate: {
         createSubItemEstimate: async () => sdkResult({ estimate: { id: `est_${site}` } }),
       },

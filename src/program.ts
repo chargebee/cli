@@ -5,6 +5,7 @@ import { Command } from "commander";
 import { registerAliasCommand } from "./commands/alias.js";
 import { registerAuthCommand } from "./commands/auth.js";
 import { registerDocsCommand } from "./commands/docs.js";
+import { registerEventReplayCommand } from "./commands/event-replay.js";
 import { registerFeedbackCommand } from "./commands/feedback.js";
 import { registerListenCommand } from "./commands/listen.js";
 import { registerOpenCommand } from "./commands/open.js";
@@ -69,6 +70,8 @@ export function buildProgram(version: string): Command {
   program.helpInformation = () => `${renderHelp(program, version)}\n`;
 
   registerAll(program);
+  // Built-in subcommands of generated groups attach after the groups exist.
+  registerEventReplayCommand(program);
 
   configureHelpStyle(program);
   configureJsonOutput(program);
