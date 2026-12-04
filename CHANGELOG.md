@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.5.6](https://github.com/chargebee/cli/compare/v1.5.5...v1.5.6) (2026-12-04)
+
+
+### Bug Fixes
+
+* **build:** trust the OS certificate store in the standalone binary ([21e00db](https://github.com/chargebee/cli/commit/21e00dbe88959dc3dedd3c20231d3da3a6ac58b5))
+* **feedback:** put the heredoc's closing EOF at column one in the help example ([34fda1d](https://github.com/chargebee/cli/commit/34fda1dfbb6147d68093fca5c2b624e68488def8))
+* **feedback:** take the message from a prompt or stdin so the shell can't change it ([1ed7665](https://github.com/chargebee/cli/commit/1ed7665e00c14c7787ac90231d2e9cdbd29aae0e))
+* listen with event filtering ([ad7443c](https://github.com/chargebee/cli/commit/ad7443cae7ce8def4463b1552569abe587844cda))
+* **listen:** add --skip-verify for local HTTPS targets and stop following redirects ([95b796f](https://github.com/chargebee/cli/commit/95b796f204412eb9e148a15e85e535e822df5ade))
+* **listen:** pin localhost to loopback, report forward timeouts, and let replay return on the status ([805537a](https://github.com/chargebee/cli/commit/805537a72b2347d70f73c7c2ac128a5a927c85bc))
+* **listen:** send local forwards with node:http so --skip-verify works on Node; https for :443 shorthand ([b5ff594](https://github.com/chargebee/cli/commit/b5ff594b8fe367ee51993aef4a54a30fa60a7e30))
+* **listen:** start shutdown output on a new line after Ctrl+C ([614c9c6](https://github.com/chargebee/cli/commit/614c9c671a554c5d8f56bf5108430869203a0f7e))
+
 ## [1.5.5](https://github.com/chargebee/cli/compare/v1.5.4...v1.5.5) (2026-12-02)
 
 
