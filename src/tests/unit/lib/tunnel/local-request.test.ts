@@ -12,7 +12,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { localLookup, requestLocalHandler } from "../../../../lib/tunnel/local-request.js";
+import { isLocalhostName, localLookup, requestLocalHandler } from "../../../../lib/tunnel/local-request.js";
 
 type Seen = { method?: string; url?: string; headers: http.IncomingHttpHeaders; body: string };
 
@@ -23,6 +23,12 @@ function handler(req: http.IncomingMessage, res: http.ServerResponse): void {
   req.on("data", (chunk) => { body += chunk; });
   req.on("end", () => {
     seen.push({ method: req.method, url: req.url, headers: req.headers, body });
+    if (req.url === "/open-body") {
+      // Answer, then keep the body open, like a handler that streams or hangs after replying.
+      res.writeHead(200, { "content-type": "text/plain" });
+      res.write("started");
+      return;
+    }
     if (req.url === "/redirect") {
       res.writeHead(302, { location: "https://example.com/elsewhere" });
       res.end();
@@ -65,6 +71,7 @@ beforeAll(async () => {
 });
 
 afterAll(() => {
+  httpServer.closeAllConnections();
   httpServer.close();
   httpsServer?.close();
   if (certDir) rmSync(certDir, { recursive: true, force: true });
@@ -142,6 +149,20 @@ describe("requestLocalHandler over HTTP", () => {
     });
   });
 
+  test("statusOnly resolves on the status and closes the connection without reading the body", async () => {
+    const url = `http://127.0.0.1:${httpPort}/open-body`;
+    const quick = await post(url, { statusOnly: true, signal: AbortSignal.timeout(2000) });
+    expect(quick.status).toBe(200);
+    expect(quick.headers.get("content-type")).toBe("text/plain");
+    expect(await quick.text()).toBe("");
+    // Without it, the same response is still being read when the signal fires.
+    await expect(post(url, { signal: AbortSignal.timeout(200) })).rejects.toBeInstanceOf(Error);
+  });
+
+  test("connects localhost to loopback", async () => {
+    expect((await post(`http://localhost:${httpPort}/hook`)).status).toBe(201);
+  });
+
   test("rejects with ECONNREFUSED when nothing is listening", async () => {
     await expect(post("http://127.0.0.1:9/hook")).rejects.toMatchObject({ code: "ECONNREFUSED" });
   });
@@ -174,6 +195,15 @@ describe("localLookup", () => {
     });
   }
 
+  test("maps bare localhost to loopback too, whatever the hosts file says", async () => {
+    expect(await lookup("localhost", {})).toEqual({ address: "127.0.0.1", family: 4 });
+    expect(await lookup("LocalHost", { family: 6 })).toEqual({ address: "::1", family: 6 });
+    expect(await lookup("localhost", { all: true })).toEqual({
+      address: [{ address: "127.0.0.1", family: 4 }, { address: "::1", family: 6 }],
+      family: undefined,
+    });
+  });
+
   test("maps *.localhost to loopback, honouring all and family", async () => {
     expect(await lookup("App.Localhost", {})).toEqual({ address: "127.0.0.1", family: 4 });
     expect(await lookup("a.b.localhost", { family: 6 })).toEqual({ address: "::1", family: 6 });
@@ -186,5 +216,10 @@ describe("localLookup", () => {
   test("asks the system resolver for anything else", async () => {
     const result = (await lookup("127.0.0.1", {})) as { address: string };
     expect(result.address).toBe("127.0.0.1");
+  });
+
+  test("isLocalhostName matches localhost and *.localhost only", () => {
+    expect(["localhost", "LOCALHOST", "app.localhost", "a.b.localhost"].every(isLocalhostName)).toBe(true);
+    expect(["localhost.example.com", "notlocalhost", "127.0.0.1", "app.test"].some(isLocalhostName)).toBe(false);
   });
 });

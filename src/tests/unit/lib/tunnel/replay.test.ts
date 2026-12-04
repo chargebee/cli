@@ -100,29 +100,29 @@ describe("checkLoopbackResolution", () => {
     expect(lookups).toBe(0);
   });
 
-  test("localhost must resolve only to loopback addresses", async () => {
-    __setLookupForTest(async () => [{ address: "127.0.0.1", family: 4 }, { address: "::1", family: 6 }]);
+  test("localhost and *.localhost need no lookup: the request always connects them to loopback", async () => {
+    let lookups = 0;
+    __setLookupForTest(async () => { lookups++; return [{ address: "10.1.2.3", family: 4 }]; });
     expect(await checkLoopbackResolution("http://localhost:3000/x")).toBeUndefined();
+    expect(await checkLoopbackResolution("http://LOCALHOST:3000/x")).toBeUndefined();
+    expect(await checkLoopbackResolution("https://app.localhost:8443/x")).toBeUndefined();
+    expect(lookups).toBe(0);
   });
 
-  test("refuses localhost when any address is not loopback", async () => {
+  test("any other name must resolve only to loopback addresses", async () => {
+    __setLookupForTest(async () => [{ address: "127.0.0.1", family: 4 }, { address: "::1", family: 6 }]);
+    expect(await checkLoopbackResolution("http://devbox:3000/x")).toBeUndefined();
     __setLookupForTest(async () => [{ address: "127.0.0.1", family: 4 }, { address: "10.1.2.3", family: 4 }]);
-    const error = await checkLoopbackResolution("http://localhost:3000/x");
-    expect(error).toContain("Refusing to send to localhost: it resolves to 10.1.2.3, not this machine.");
+    expect(await checkLoopbackResolution("http://devbox:3000/x")).toContain(
+      "Refusing to send to devbox: it resolves to 10.1.2.3, not this machine.",
+    );
   });
 
   test("refuses when the lookup returns nothing or fails", async () => {
     __setLookupForTest(async () => []);
-    expect(await checkLoopbackResolution("http://localhost/x")).toContain("Could not resolve localhost");
+    expect(await checkLoopbackResolution("http://devbox/x")).toContain("Could not resolve devbox");
     __setLookupForTest(async () => { throw new Error("ENOTFOUND"); });
-    expect(await checkLoopbackResolution("http://localhost/x")).toContain("Could not resolve localhost: ENOTFOUND");
-  });
-
-  test("a *.localhost name needs no lookup: the request always connects it to loopback", async () => {
-    let lookups = 0;
-    __setLookupForTest(async () => { lookups++; return [{ address: "10.1.2.3", family: 4 }]; });
-    expect(await checkLoopbackResolution("https://app.localhost:8443/x")).toBeUndefined();
-    expect(lookups).toBe(0);
+    expect(await checkLoopbackResolution("http://devbox/x")).toContain("Could not resolve devbox: ENOTFOUND");
   });
 });
 
@@ -139,6 +139,12 @@ describe("sendReplay", () => {
     expect(seen[0]!.headers["content-type"]).toBe("application/json");
     expect(seen[0]!.headers["x-chargebee-event-type"]).toBe("subscription_created");
     expect(JSON.parse(seen[0]!.body)).toEqual(event);
+  });
+
+  test("asks only for the status, so a slow response body can't turn a 2xx into a timeout", async () => {
+    const seen = stubHandler(() => new Response("ok", { status: 200 }));
+    await sendReplay(url, event);
+    expect(seen[0]!.init.statusOnly).toBe(true);
   });
 
   test("omits the event-type header when the type is not a valid slug", async () => {
