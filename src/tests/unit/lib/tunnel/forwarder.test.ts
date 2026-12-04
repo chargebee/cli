@@ -3,9 +3,16 @@ import { afterEach, describe, expect, test } from "bun:test";
 import type { WebhookMsg } from "../../../../lib/protocol/types.js";
 import {
   __setFetchForTest,
+  checkSkipVerify,
+  describeForwardFailure,
   forward,
+  isLoopbackHost,
   resolveForwardTarget,
 } from "../../../../lib/tunnel/forwarder.js";
+
+function tlsError(code: string, message: string): Error {
+  return Object.assign(new TypeError(message), { code });
+}
 
 const msg: WebhookMsg = {
   type: "webhook",
@@ -80,6 +87,72 @@ describe("forward", () => {
     await expect(forward("http://localhost:3000/webhook", msg)).rejects.toThrow("the socket hung up");
   });
 
+  test("never follows a redirect and checks certificates by default", async () => {
+    let init: BunFetchRequestInit | undefined;
+    __setFetchForTest(async (_url, i) => {
+      init = i as BunFetchRequestInit;
+      return new Response(null, { status: 302, headers: { location: "https://example.com/elsewhere" } });
+    });
+    const resp = await forward("https://localhost:8443/webhook", msg);
+    expect(resp.status).toBe(302);
+    expect(resp.headers.location).toBe("https://example.com/elsewhere");
+    expect(init?.redirect).toBe("manual");
+    expect(init?.tls).toBeUndefined();
+  });
+
+  test("skips certificate checks for this request only with skipVerify", async () => {
+    let init: BunFetchRequestInit | undefined;
+    __setFetchForTest(async (_url, i) => {
+      init = i as BunFetchRequestInit;
+      return new Response("ok", { status: 200 });
+    });
+    await forward("https://app.localhost:8443/webhook", msg, { skipVerify: true });
+    expect(init?.tls).toEqual({ rejectUnauthorized: false });
+    expect(init?.redirect).toBe("manual");
+  });
+
+  test.each([
+    ["UNABLE_TO_VERIFY_LEAF_SIGNATURE", "unable to verify the first certificate"],
+    ["DEPTH_ZERO_SELF_SIGNED_CERT", "self signed certificate"],
+    ["SELF_SIGNED_CERT_IN_CHAIN", "self signed certificate in certificate chain"],
+    ["UNABLE_TO_GET_ISSUER_CERT", "unable to get issuer certificate"],
+    ["CERT_HAS_EXPIRED", "certificate has expired"],
+    ["ERR_TLS_CERT_ALTNAME_INVALID", "Hostname/IP does not match certificate's altnames"],
+  ])("explains %s for a local target and points at --skip-verify", async (code, text) => {
+    const error = tlsError(code, text);
+    __setFetchForTest(async () => { throw error; });
+    const failure = await forward("https://127.0.0.1:443/webhook", msg).catch((e) => e);
+    expect(failure.message).toBe(
+      `The CLI doesn't trust 127.0.0.1's certificate (${text}). For a local development certificate, run again with --skip-verify.`,
+    );
+    expect(failure.cause).toBe(error);
+  });
+
+  test("points a non-local target at NODE_EXTRA_CA_CERTS, not --skip-verify", async () => {
+    __setFetchForTest(async () => { throw tlsError("UNABLE_TO_VERIFY_LEAF_SIGNATURE", "unable to verify the first certificate"); });
+    const failure = await forward("https://dashboard.example.test/webhook", msg).catch((e) => e);
+    expect(failure.message).toContain("doesn't trust dashboard.example.test's certificate");
+    expect(failure.message).toContain("NODE_EXTRA_CA_CERTS=/path/to/ca.pem");
+    expect(failure.message).not.toContain("--skip-verify");
+  });
+
+  test("explains a reset from an HTTPS-only server and drops Bun's fetch hint", async () => {
+    const bunText = "The socket connection was closed unexpectedly. For more information, pass `verbose: true` in the second argument to fetch()";
+    __setFetchForTest(async () => { throw tlsError("ECONNRESET", bunText); });
+    const plain = await forward("http://app.localhost/webhook", msg).catch((e) => e);
+    expect(plain.message).toBe("app.localhost closed the connection. If it only accepts HTTPS, use https:// in --forward-to.");
+    const secure = await forward("https://app.localhost/webhook", msg).catch((e) => e);
+    expect(secure.message).toBe("app.localhost closed the connection before replying.");
+  });
+
+  test("drops Bun's fetch hint from other errors", async () => {
+    __setFetchForTest(async () => {
+      throw new Error("Something odd. For more information, pass `verbose: true` in the second argument to fetch()");
+    });
+    const failure = await forward("http://localhost:3000/webhook", msg).catch((e) => e);
+    expect(failure.message).toBe("Something odd.");
+  });
+
   test("forwards a caller abort signal", async () => {
     const ac = new AbortController();
     let passed: AbortSignal | undefined;
@@ -87,7 +160,7 @@ describe("forward", () => {
       passed = init?.signal as AbortSignal | undefined;
       return new Response("ok", { status: 200 });
     });
-    await forward("http://localhost:3000/webhook", msg, ac.signal);
+    await forward("http://localhost:3000/webhook", msg, { signal: ac.signal });
     expect(passed).toBe(ac.signal);
   });
 
@@ -126,6 +199,64 @@ describe("forward", () => {
   });
 });
 
+describe("isLoopbackHost", () => {
+  test.each(["localhost", "LOCALHOST", "app.localhost", "a.b.localhost", "127.0.0.1", "127.1.2.3", "::1"])(
+    "%s is local",
+    (host) => expect(isLoopbackHost(host)).toBe(true),
+  );
+  test.each([
+    "localhost.example.com",
+    "127.0.0.1.nip.io",
+    "mylocalhost",
+    "app.test",
+    "0.0.0.0",
+    "128.0.0.1",
+    "10.0.0.5",
+    "::ffff:127.0.0.1",
+  ])("%s is not", (host) => expect(isLoopbackHost(host)).toBe(false));
+});
+
+describe("checkSkipVerify", () => {
+  test.each([
+    "https://localhost:8443/x",
+    "https://dashboard.app.localhost/x",
+    "https://127.0.0.1:443/x",
+    "https://[::1]:8443/x",
+  ])("allows local HTTPS target %s with a session notice", (url) => {
+    expect(checkSkipVerify(url)).toEqual({ notice: "Local HTTPS target: certificate not verified (--skip-verify)" });
+  });
+
+  test.each([
+    ["https://example.com/x", "example.com"],
+    ["https://dashboard.app.test/x", "dashboard.app.test"],
+    ["https://192.168.1.10/x", "192.168.1.10"],
+    ["https://localhost.example.com/x", "localhost.example.com"],
+  ])("refuses %s", (url, host) => {
+    const result = checkSkipVerify(url);
+    expect("error" in result && result.error).toContain(`--skip-verify only applies to local targets`);
+    expect("error" in result && result.error).toContain(`${host} is not one`);
+    expect("error" in result && result.error).toContain("NODE_EXTRA_CA_CERTS");
+  });
+
+  test("warns that it does nothing for http://", () => {
+    expect(checkSkipVerify("http://localhost:3000/x")).toEqual({
+      warning: "--skip-verify has no effect: http://localhost:3000/x uses http://.",
+    });
+  });
+});
+
+describe("describeForwardFailure", () => {
+  test("returns nothing for errors it can't improve on", () => {
+    expect(describeForwardFailure("http://localhost/x", new Error("other"))).toBeUndefined();
+    expect(describeForwardFailure("http://localhost/x", null)).toBeUndefined();
+  });
+
+  test("reads a code nested in cause (Node)", () => {
+    const err = new TypeError("fetch failed", { cause: { code: "SELF_SIGNED_CERT_IN_CHAIN" } });
+    expect(describeForwardFailure("https://localhost/x", err)).toContain("doesn't trust localhost's certificate (fetch failed)");
+  });
+});
+
 describe("resolveForwardTarget", () => {
   test.each([
     ["localhost:3000/webhook", "http://localhost:3000/webhook"],
@@ -145,6 +276,12 @@ describe("resolveForwardTarget", () => {
   ])("accepts %s -> %s with no warning", (input, expected) => {
     const result = resolveForwardTarget(input);
     expect(result).toEqual({ url: expected });
+  });
+
+  test("treats a *.localhost URL as local (no warning)", () => {
+    expect(resolveForwardTarget("https://dashboard.app.localhost/webhook")).toEqual({
+      url: "https://dashboard.app.localhost/webhook",
+    });
   });
 
   test("warns once for a non-loopback https target", () => {

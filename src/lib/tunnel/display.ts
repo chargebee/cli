@@ -104,14 +104,30 @@ export function stopped(skippedEvents?: number): void {
   }
 }
 
+const MAX_LOCATION_LEN = 200;
+
+/** A `Location` header comes from the local server: strip control characters and cap it before printing. */
+function sanitizeLocation(location: string): string {
+  const stripped = location.replace(CONTROL_CHARS_RE, "");
+  return stripped.length > MAX_LOCATION_LEN ? `${stripped.slice(0, MAX_LOCATION_LEN)}…` : stripped;
+}
+
 /**
  * One line per event that reached the local server: the HTTP status it replied
  * with, marked when it is not a 2xx so a failing handler stands out from successes.
+ * A redirect is never followed; `location` (when the server sent one) says where it pointed.
  */
-export function event(eventType: string, status: number): void {
+export function event(eventType: string, status: number, location?: string): void {
   stopProgress();
-  if (streamRecord("forward_result", { event_type: sanitizeEventType(eventType), http_status: status })) return;
-  const marker = status >= 200 && status < 300 ? "" : " (non-2xx)";
+  const safeLocation = location ? sanitizeLocation(location) : undefined;
+  const record = { event_type: sanitizeEventType(eventType), http_status: status };
+  if (streamRecord("forward_result", safeLocation ? { ...record, location: safeLocation } : record)) return;
+  const marker =
+    status >= 200 && status < 300
+      ? ""
+      : safeLocation
+        ? ` (redirect to ${safeLocation} not followed; put the final URL in --forward-to)`
+        : " (non-2xx)";
   console.log(`${timestamp()}   ${sanitizeEventType(eventType)} → ${status}${marker}`);
 }
 
