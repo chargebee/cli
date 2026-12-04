@@ -12,6 +12,8 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+import { compileArgs } from "./build-args.js";
+
 const BINARY = "chargebee-cli";
 
 /** Release artifacts, named the way install.sh and install.ps1 expect. */
@@ -29,20 +31,7 @@ const pkg = JSON.parse(readFileSync(resolve("package.json"), "utf-8")) as { vers
 const version = process.env.VERSION ?? pkg.version;
 
 async function compile(outfile: string, target?: string): Promise<void> {
-  const args = [
-    "build",
-    "--compile",
-    "--minify",
-    "src/index.ts",
-    "--outfile",
-    outfile,
-    "--define",
-    `process.env.VERSION='${version}'`,
-    ...(target?.startsWith("bun-linux-")
-      ? ["--define", `process.env.CHARGEBEE_CLI_LIBC='${target.endsWith("-musl") ? "musl" : "glibc"}'`]
-      : []),
-    ...(target ? [`--target=${target}`] : []),
-  ];
+  const args = compileArgs({ outfile, version, target });
   const proc = Bun.spawn(["bun", ...args], { stdout: "inherit", stderr: "inherit" });
   if ((await proc.exited) !== 0) process.exit(1);
 }

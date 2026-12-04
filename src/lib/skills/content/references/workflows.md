@@ -229,7 +229,7 @@ chargebee listen \
   --skip-verify
 ```
 
-`--skip-verify` works only for `localhost`, `*.localhost`, `127.x.x.x` or `::1` and only on the forwarded requests; any other host is refused. For other hosts, set `NODE_EXTRA_CA_CERTS` to the CA's PEM file. Never suggest `NODE_TLS_REJECT_UNAUTHORIZED=0`: it turns off checks for the Chargebee API too. Redirects from the handler are never followed.
+`--skip-verify` works only for `localhost`, `*.localhost`, `127.x.x.x` or `::1` and only on the forwarded requests; any other host is refused. The standalone binary also trusts the OS certificate store, so a CA the OS already trusts needs neither flag; the npm build on Node doesn't. For other hosts, set `NODE_EXTRA_CA_CERTS` to the CA's PEM file. Never suggest `NODE_TLS_REJECT_UNAUTHORIZED=0`: it turns off checks for the Chargebee API too. Redirects from the handler are never followed.
 
 Replay a past event to the local handler, for example after fixing a handler that failed on it:
 
