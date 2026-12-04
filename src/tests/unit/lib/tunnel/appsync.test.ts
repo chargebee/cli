@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { getEventListeners } from "node:events";
 
-import { __setFetchForTest } from "../../../../lib/tunnel/forwarder.js";
+import { __setHandlerRequestForTest } from "../../../../lib/tunnel/forwarder.js";
 import {
   __setTunnelTimingForTest,
   __setWebSocketForTest,
@@ -209,7 +209,7 @@ describe("runAppSync (fake WebSocket)", () => {
   afterEach(() => {
     __setWebSocketForTest(null);
     __setTunnelTimingForTest(null);
-    __setFetchForTest(null);
+    __setHandlerRequestForTest(null);
   });
 
   test("handshakes, heartbeats, forwards events, and publishes disable on abort", async () => {
@@ -221,7 +221,7 @@ describe("runAppSync (fake WebSocket)", () => {
       headers: Record<string, string>;
       body: string;
     }[] = [];
-    __setFetchForTest(async (url, init) => {
+    __setHandlerRequestForTest(async (url, init) => {
       const headers: Record<string, string> = {};
       new Headers(init?.headers).forEach((v, k) => {
         headers[k] = v;
@@ -347,7 +347,7 @@ describe("runAppSync (fake WebSocket)", () => {
 
   test("warns on publish_error and logs forward failures", async () => {
     __setWebSocketForTest(FakeWebSocket);
-    __setFetchForTest(async () => {
+    __setHandlerRequestForTest(async () => {
       throw new Error("ECONNREFUSED");
     });
 
@@ -386,7 +386,7 @@ describe("runAppSync (fake WebSocket)", () => {
   test("forwards a documented data frame and keeps the socket after broadcast and keepalive failures", async () => {
     __setWebSocketForTest(FakeWebSocket);
     const fetched: string[] = [];
-    __setFetchForTest(async (_url, init) => {
+    __setHandlerRequestForTest(async (_url, init) => {
       const body = Buffer.isBuffer(init?.body) ? init.body.toString("utf8") : String(init?.body ?? "");
       fetched.push((JSON.parse(body) as { event_type: string }).event_type);
       return new Response("ok", { status: 200 });
@@ -447,7 +447,7 @@ describe("runAppSync (fake WebSocket)", () => {
 
     // Every forward blocks until the test releases it, so the local target is
     // as slow as it can be and nothing completes on its own.
-    __setFetchForTest(async (_url, init) => {
+    __setHandlerRequestForTest(async (_url, init) => {
       const body = Buffer.isBuffer(init?.body) ? init.body.toString("utf8") : String(init?.body ?? "");
       started.push((JSON.parse(body) as { event_type: string }).event_type);
       await new Promise<void>((resolve) => release.push(resolve));
@@ -478,7 +478,7 @@ describe("runAppSync (fake WebSocket)", () => {
 
   test("surfaces a non-2xx local response distinctly from a success", async () => {
     __setWebSocketForTest(FakeWebSocket);
-    __setFetchForTest(async () => new Response("error", { status: 500 }));
+    __setHandlerRequestForTest(async () => new Response("error", { status: 500 }));
 
     const logs: string[] = [];
     const origLog = console.log;
@@ -508,7 +508,7 @@ describe("runAppSync (fake WebSocket)", () => {
   test("forwards only payloads the event filter accepts, across a multi-event frame", async () => {
     __setWebSocketForTest(FakeWebSocket);
     const forwarded: string[] = [];
-    __setFetchForTest(async (_url, init) => {
+    __setHandlerRequestForTest(async (_url, init) => {
       forwarded.push(String(new Headers(init?.headers).get("x-chargebee-event-type")));
       return new Response("ok", { status: 200 });
     });
@@ -553,7 +553,7 @@ describe("runAppSync (fake WebSocket)", () => {
 
   test("sanitises a hostile event_type before printing it", async () => {
     __setWebSocketForTest(FakeWebSocket);
-    __setFetchForTest(async () => new Response("ok", { status: 200 }));
+    __setHandlerRequestForTest(async () => new Response("ok", { status: 200 }));
 
     const logs: string[] = [];
     const origLog = console.log;
@@ -635,7 +635,7 @@ describe("runAppSync reliability (fake WebSocket)", () => {
   afterEach(() => {
     __setWebSocketForTest(null);
     __setTunnelTimingForTest(null);
-    __setFetchForTest(null);
+    __setHandlerRequestForTest(null);
   });
 
   function captureLogs(): { logs: string[]; restore: () => void } {

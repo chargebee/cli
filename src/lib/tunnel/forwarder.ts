@@ -1,4 +1,5 @@
 import type { WebhookMsg, ProxyResponse } from "../protocol/types.js";
+import { requestLocalHandler, type LocalRequestInit, type LocalResponse } from "./local-request.js";
 
 /**
  * Hop-by-hop headers must not be forwarded between proxies (RFC 7230 §6.1).
@@ -9,18 +10,18 @@ const HOP_BY_HOP = new Set([
   "te", "trailer", "upgrade", "proxy-authorization",
 ]);
 
-type FetchFn = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
+type LocalRequestFn = (url: string, init: LocalRequestInit) => Promise<LocalResponse>;
 
-/** TEST-ONLY: replace fetch (pass null to restore). */
-export function __setFetchForTest(fn: FetchFn | null): void {
-  fetchImpl = fn ?? (globalThis.fetch.bind(globalThis) as FetchFn);
+let requestImpl: LocalRequestFn = requestLocalHandler;
+
+/** TEST-ONLY: replace the request to the local handler (pass null to restore). */
+export function __setHandlerRequestForTest(fn: LocalRequestFn | null): void {
+  requestImpl = fn ?? requestLocalHandler;
 }
 
-let fetchImpl: FetchFn = globalThis.fetch.bind(globalThis) as FetchFn;
-
-/** Send a request to the developer's local handler (replaced by `__setFetchForTest`). */
-export function fetchLocalHandler(url: string, init: RequestInit): Promise<Response> {
-  return fetchImpl(url, init);
+/** Send a request to the developer's local handler (replaced by `__setHandlerRequestForTest`). */
+export function sendToLocalHandler(url: string, init: LocalRequestInit): Promise<LocalResponse> {
+  return requestImpl(url, init);
 }
 
 export type ForwardTargetResult =
@@ -29,8 +30,8 @@ export type ForwardTargetResult =
 
 /**
  * `localhost`, a `*.localhost` name (RFC 6761 reserves them for loopback, and
- * Bun's fetch sends them there by name), any 127.0.0.0/8 address, or the IPv6
- * loopback (brackets already stripped). Decided by name only, never by DNS.
+ * the local request always connects them there), any 127.0.0.0/8 address, or
+ * the IPv6 loopback (brackets already stripped). Decided by name only, never by DNS.
  */
 export function isLoopbackHost(hostname: string): boolean {
   const name = hostname.toLowerCase();
@@ -84,9 +85,6 @@ const UNTRUSTED_CERT_CODES = new Set([
   "ERR_TLS_CERT_ALTNAME_INVALID",
 ]);
 
-/** Bun appends this to some fetch errors; it's about Bun's API, not the user's server. */
-const BUN_VERBOSE_HINT = /\s*For more information, pass `verbose: true` in the second argument to fetch\(\)\.?/;
-
 function errorCode(err: unknown): string | undefined {
   const e = err as { code?: unknown; cause?: { code?: unknown } } | null;
   const code = e?.code ?? e?.cause?.code;
@@ -102,7 +100,9 @@ export function describeForwardFailure(url: string, err: unknown): string | unde
   const hostname = forwardHostname(url);
   const code = errorCode(err);
   if (code && UNTRUSTED_CERT_CODES.has(code)) {
-    const reason = err instanceof Error && err.message ? ` (${err.message})` : "";
+    // Node adds "; if the root CA is installed locally, try running Node.js with …", which isn't a CLI option.
+    const detail = err instanceof Error ? err.message.split(";")[0]!.trim() : "";
+    const reason = detail ? ` (${detail})` : "";
     const hint = isLoopbackHost(hostname)
       ? "For a local development certificate, run again with --skip-verify."
       : EXTRA_CA_HINT;
@@ -121,13 +121,6 @@ export interface ForwardOptions {
   signal?: AbortSignal;
   /** Don't check the target's certificate. Only valid for a local target; see `checkSkipVerify`. */
   skipVerify?: boolean;
-}
-
-/** Request options for the handler: never follow a redirect; skip certificate checks only when asked. */
-export function handlerRequestInit(init: RequestInit, skipVerify: boolean | undefined): RequestInit {
-  const request: BunFetchRequestInit = { ...init, redirect: "manual" };
-  if (skipVerify) request.tls = { rejectUnauthorized: false };
-  return request;
 }
 
 const FORWARD_TO_EXAMPLE = "Example: --forward-to http://localhost:3000/webhook";
@@ -153,6 +146,8 @@ export function setEventTypeHeader(headers: Headers, eventType: unknown): void {
  * A bare port (`3000`, `:3000`) is shorthand for `http://localhost:<port>`.
  * A bare loopback host (`localhost`, `127.x.x.x`, `::1`, `[::1]`), with or
  * without a port/path, is shorthand for the same host under `http://`.
+ * Port 443 is the HTTPS port, so shorthand with it gets `https://` instead,
+ * and an explicit `http://…:443` carries a warning.
  * Anything else — a relative path, a bare non-loopback host, or an
  * unparsable/non-http(s) URL — is rejected rather than guessed at. A resolved
  * non-loopback target carries a `warning`, since webhook payloads may contain
@@ -172,10 +167,11 @@ export function resolveForwardTarget(raw: string): ForwardTargetResult {
   if (/^https?:\/\//i.test(value)) {
     candidate = value;
   } else if (portOnly) {
-    candidate = `http://localhost:${portOnly[1]}${portOnly[2] ?? ""}`;
+    const port = portOnly[1]!;
+    candidate = `${schemeForPort(port)}://localhost:${port}${portOnly[2] ?? ""}`;
   } else if (loopbackShorthand) {
     const [, host, port = "", path = ""] = loopbackShorthand;
-    candidate = `http://${host === "::1" ? "[::1]" : host}${port}${path}`;
+    candidate = `${schemeForPort(port.slice(1))}://${host === "::1" ? "[::1]" : host}${port}${path}`;
   } else {
     return {
       error:
@@ -196,13 +192,19 @@ export function resolveForwardTarget(raw: string): ForwardTargetResult {
   }
 
   const hostname = url.hostname.replace(/^\[|\]$/g, "");
-  if (isLoopbackHost(hostname)) {
-    return { url: candidate };
+  const warnings: string[] = [];
+  if (!isLoopbackHost(hostname)) {
+    warnings.push(`--forward-to points at a non-loopback host (${hostname}); webhook payloads may contain customer data.`);
   }
-  return {
-    url: candidate,
-    warning: `--forward-to points at a non-loopback host (${hostname}); webhook payloads may contain customer data.`,
-  };
+  if (url.protocol === "http:" && url.port === "443") {
+    warnings.push(`--forward-to uses http:// on port 443, which usually expects https://.`);
+  }
+  return warnings.length > 0 ? { url: candidate, warning: warnings.join("\n") } : { url: candidate };
+}
+
+/** Shorthand targets get `https://` on the HTTPS port and `http://` everywhere else. */
+function schemeForPort(port: string): "http" | "https" {
+  return port === "443" ? "https" : "http";
 }
 
 /**
@@ -232,11 +234,13 @@ export async function forward(
   }
   setEventTypeHeader(headers, msg.event_type);
 
-  const init = handlerRequestInit(
-    { method: msg.method, headers, body, signal: opts.signal ?? AbortSignal.timeout(8000) },
-    opts.skipVerify,
-  );
-  const resp = await fetchImpl(targetURL, init).catch((err: Error) => {
+  const resp = await requestImpl(targetURL, {
+    method: msg.method,
+    headers,
+    body,
+    signal: opts.signal ?? AbortSignal.timeout(8000),
+    skipVerify: opts.skipVerify,
+  }).catch((err: Error) => {
     const connectionError = err as Error & { code?: string; cause?: { code?: string } };
     if (
       connectionError.code === "ECONNREFUSED" ||
@@ -247,9 +251,6 @@ export async function forward(
     }
     const explained = describeForwardFailure(targetURL, err);
     if (explained) throw new Error(explained, { cause: err });
-    if (BUN_VERBOSE_HINT.test(err.message)) {
-      throw new Error(err.message.replace(BUN_VERBOSE_HINT, ""), { cause: err });
-    }
     throw err;
   });
 

@@ -15,7 +15,8 @@ import {
   __setTunnelTimingForTest,
   __setWebSocketForTest,
 } from "../../lib/tunnel/appsync.js";
-import { __setFetchForTest } from "../../lib/tunnel/forwarder.js";
+import { __setHandlerRequestForTest } from "../../lib/tunnel/forwarder.js";
+import type { LocalRequestInit } from "../../lib/tunnel/local-request.js";
 import {
   FakeWebSocket,
   claimsFromSocket,
@@ -40,7 +41,7 @@ function installTunnelFakes(): void {
   FakeWebSocket.instances = [];
   __setWebSocketForTest(FakeWebSocket);
   __setTunnelTimingForTest({ heartbeatMs: 20, backoffMs: 10, closeFlushMs: 0 });
-  __setFetchForTest(async () => new Response("ok", { status: 200 }));
+  __setHandlerRequestForTest(async () => new Response("ok", { status: 200 }));
 }
 
 async function runListenUntilQuit(
@@ -101,7 +102,7 @@ afterEach(() => {
   __setAppsyncTableForTest(null);
   __setWebSocketForTest(null);
   __setTunnelTimingForTest(null);
-  __setFetchForTest(null);
+  __setHandlerRequestForTest(null);
   __setExitForTest(null);
   __setShutdownDeadlineForTest(null);
   uninstallFakeClient();
@@ -119,7 +120,7 @@ describe("chargebee listen", () => {
     installTunnelFakes();
     installFakeClient({ constructions: [] });
     let forwards = 0;
-    __setFetchForTest(async () => { forwards++; return new Response("ok", { status: 201 }); });
+    __setHandlerRequestForTest(async () => { forwards++; return new Response("ok", { status: 201 }); });
     const pending = runCli(["listen", "--forward-to", "http://localhost:4000/hook", "--json"]);
     const ws = await handshakeFakeAppSync();
     ws.emit({ type: "data", event: JSON.stringify({ event_type: "customer_created", content: { private_fixture: "do-not-print" } }) });
@@ -145,7 +146,7 @@ describe("chargebee listen", () => {
     installTunnelFakes();
     installFakeClient({ constructions: [] });
     const forwarded: string[] = [];
-    __setFetchForTest(async (_url, init) => {
+    __setHandlerRequestForTest(async (_url, init) => {
       forwarded.push(String(new Headers(init?.headers).get("x-chargebee-event-type")));
       return new Response("ok", { status: 200 });
     });
@@ -194,9 +195,9 @@ describe("chargebee listen", () => {
     });
     installTunnelFakes();
     installFakeClient({ constructions: [] });
-    const inits: BunFetchRequestInit[] = [];
-    __setFetchForTest(async (_url, init) => {
-      inits.push(init as BunFetchRequestInit);
+    const inits: LocalRequestInit[] = [];
+    __setHandlerRequestForTest(async (_url, init) => {
+      inits.push(init);
       return new Response(null, { status: 302, headers: { location: "https://example.com/elsewhere" } });
     });
     const pending = runCli([
@@ -209,7 +210,7 @@ describe("chargebee listen", () => {
     const result = await pending;
 
     expect(result.exitCode).toBe(0);
-    expect(inits[0]).toMatchObject({ tls: { rejectUnauthorized: false }, redirect: "manual" });
+    expect(inits[0]).toMatchObject({ skipVerify: true });
     // *.localhost is local: the only warning is the --skip-verify notice, not "non-loopback host".
     expect(result.stderr.trim().split("\n").map((line) => JSON.parse(line))).toEqual([
       expect.objectContaining({
@@ -233,9 +234,9 @@ describe("chargebee listen", () => {
     });
     installTunnelFakes();
     installFakeClient({ constructions: [] });
-    const inits: BunFetchRequestInit[] = [];
-    __setFetchForTest(async (_url, init) => {
-      inits.push(init as BunFetchRequestInit);
+    const inits: LocalRequestInit[] = [];
+    __setHandlerRequestForTest(async (_url, init) => {
+      inits.push(init);
       throw Object.assign(new TypeError("unable to verify the first certificate"), {
         code: "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
       });
@@ -247,7 +248,7 @@ describe("chargebee listen", () => {
     process.emit("SIGINT");
     const result = await pending;
 
-    expect(inits[0]?.tls).toBeUndefined();
+    expect(inits[0]?.skipVerify).toBeUndefined();
     expect(result.stdout).toContain(
       "customer_created → failed: The CLI doesn't trust 127.0.0.1's certificate (unable to verify the first certificate). For a local development certificate, run again with --skip-verify.",
     );
