@@ -233,13 +233,15 @@ describe("chargebee event replay", () => {
     expect(takeTelemetryError()).toBe(ReplayErrorCode.INVALID_FORWARD_TO);
   });
 
-  it("refuses localhost when it resolves off this machine", async () => {
+  it("sends to localhost without a DNS check: the request always connects it to loopback", async () => {
     testSite();
-    __setLookupForTest(async () => [{ address: "203.0.113.7", family: 4 }]);
-    const { stderr, exitCode } = await runCli(["event", "replay", "ev_123", "--forward-to", "http://localhost:3000/x"]);
-    expect(exitCode).toBe(1);
-    expect(stderr).toContain("Refusing to send to localhost: it resolves to 203.0.113.7, not this machine.");
-    expect(takeTelemetryError()).toBe(ReplayErrorCode.TARGET_REFUSED);
+    let lookups = 0;
+    __setLookupForTest(async () => { lookups++; return [{ address: "203.0.113.7", family: 4 }]; });
+    const h = stubHandler(200);
+    const { exitCode } = await runCli(["event", "replay", "ev_123", "--forward-to", "http://localhost:3000/x"]);
+    expect(exitCode).toBe(0);
+    expect(lookups).toBe(0);
+    expect(h.seen).toHaveLength(1);
   });
 
   it("refuses a live site without retrieving the event", async () => {

@@ -125,6 +125,9 @@ export interface ForwardOptions {
 
 const FORWARD_TO_EXAMPLE = "Example: --forward-to http://localhost:3000/webhook";
 
+/** How long `listen` waits for the local handler's full response. */
+const FORWARD_TIMEOUT_MS = 8000;
+
 /** Chargebee event type names are lowercase dotted/underscored slugs; anything else can't be a real one. */
 const EVENT_TYPE_HEADER_RE = /^[a-z0-9_.:-]+$/;
 
@@ -234,13 +237,18 @@ export async function forward(
   }
   setEventTypeHeader(headers, msg.event_type);
 
+  const timeout = opts.signal ? undefined : AbortSignal.timeout(FORWARD_TIMEOUT_MS);
   const resp = await requestImpl(targetURL, {
     method: msg.method,
     headers,
     body,
-    signal: opts.signal ?? AbortSignal.timeout(8000),
+    signal: opts.signal ?? timeout,
     skipVerify: opts.skipVerify,
   }).catch((err: Error) => {
+    // Only the default timeout is reported as one; a caller's signal keeps its own error.
+    if (timeout?.aborted) {
+      throw new Error(`${targetURL} did not respond within ${FORWARD_TIMEOUT_MS / 1000}s.`, { cause: err });
+    }
     const connectionError = err as Error & { code?: string; cause?: { code?: string } };
     if (
       connectionError.code === "ECONNREFUSED" ||

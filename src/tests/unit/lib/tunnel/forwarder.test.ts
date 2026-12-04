@@ -143,6 +143,31 @@ describe("forward", () => {
     expect(secure.message).toBe("app.localhost closed the connection before replying.");
   });
 
+  test("reports the default timeout as a timeout, not a raw abort", async () => {
+    const realTimeout = AbortSignal.timeout;
+    const asked: number[] = [];
+    AbortSignal.timeout = (ms: number) => { asked.push(ms); return realTimeout.call(AbortSignal, 10); };
+    try {
+      __setHandlerRequestForTest((_url, init) => new Promise((_, reject) => {
+        init.signal!.addEventListener("abort", () => reject(new DOMException("The operation was aborted.", "AbortError")));
+      }));
+      const failure = await forward("http://localhost:3000/webhook", msg).catch((e) => e);
+      expect(asked).toEqual([8000]);
+      expect(failure.message).toBe("http://localhost:3000/webhook did not respond within 8s.");
+      expect(failure.cause).toMatchObject({ name: "AbortError" });
+    } finally {
+      AbortSignal.timeout = realTimeout;
+    }
+  });
+
+  test("keeps the original error when the caller's own signal aborts", async () => {
+    const ac = new AbortController();
+    const abortError = new DOMException("The operation was aborted.", "AbortError");
+    __setHandlerRequestForTest(async () => { ac.abort(); throw abortError; });
+    const failure = await forward("http://localhost:3000/webhook", msg, { signal: ac.signal }).catch((e) => e);
+    expect(failure).toBe(abortError);
+  });
+
   test("forwards a caller abort signal", async () => {
     const ac = new AbortController();
     let passed: AbortSignal | undefined;

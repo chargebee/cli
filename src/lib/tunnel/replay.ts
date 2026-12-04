@@ -9,7 +9,7 @@ import {
   sendToLocalHandler,
   setEventTypeHeader,
 } from "./forwarder.js";
-import type { LocalResponse } from "./local-request.js";
+import { isLocalhostName, type LocalResponse } from "./local-request.js";
 
 /**
  * `chargebee event replay`: the CLI POSTs a past event to a handler on this
@@ -95,15 +95,15 @@ export function isLoopbackAddress(address: string): boolean {
 
 /**
  * Check the address the target will actually connect to. IP literals are
- * checked directly; `localhost` must resolve only to loopback addresses, so an
- * `/etc/hosts` entry can't redirect the payload off the machine. A
- * `*.localhost` name needs no check: the local request always connects it to
- * loopback, whatever DNS says.
+ * checked directly. `localhost` and `*.localhost` need no check: the local
+ * request always connects them to loopback, whatever DNS or the hosts file
+ * says. Any other name (only reachable through a future change to
+ * `isLoopbackHost`) must resolve only to loopback addresses.
  * Returns an error message, or undefined when the target is local.
  */
 export async function checkLoopbackResolution(url: string): Promise<string | undefined> {
   const hostname = forwardHostname(url);
-  if (isIP(hostname) || hostname.toLowerCase().endsWith(".localhost")) return undefined;
+  if (isIP(hostname) || isLocalhostName(hostname)) return undefined;
   let addresses: Array<{ address: string }>;
   try {
     addresses = await lookupImpl(hostname, { all: true, verbatim: true });
@@ -149,6 +149,9 @@ export async function sendReplay(
       body: JSON.stringify(event),
       signal: AbortSignal.timeout(timeoutMs),
       skipVerify: opts.skipVerify,
+      // Done once the status arrives: a handler that keeps its body open after
+      // answering must not turn a 2xx into a timeout (and a retried delivery).
+      statusOnly: true,
     });
   } catch (err) {
     const timedOut = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
