@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { getEventListeners } from "node:events";
 
 import { __setFetchForTest } from "../../../../lib/tunnel/forwarder.js";
@@ -16,6 +16,7 @@ import {
   type RunAppSyncOutcome,
 } from "../../../../lib/tunnel/appsync.js";
 import { stopProgress } from "../../../../lib/tunnel/display.js";
+import { EventTypeFilter } from "../../../../lib/tunnel/event-filter.js";
 import {
   FakeWebSocket,
   waitUntil,
@@ -501,6 +502,52 @@ describe("runAppSync (fake WebSocket)", () => {
     } finally {
       console.log = origLog;
       process.stderr.write = origError;
+    }
+  });
+
+  test("forwards only payloads the event filter accepts, across a multi-event frame", async () => {
+    __setWebSocketForTest(FakeWebSocket);
+    const forwarded: string[] = [];
+    __setFetchForTest(async (_url, init) => {
+      forwarded.push(String(new Headers(init?.headers).get("x-chargebee-event-type")));
+      return new Response("ok", { status: 200 });
+    });
+    const logs: string[] = [];
+    const log = spyOn(console, "log").mockImplementation((...a: unknown[]) => {
+      logs.push(a.map(String).join(" "));
+    });
+
+    const filter = new EventTypeFilter(["subscription_created", "invoice_generated"]);
+    const { opts, ac } = baseOpts({ eventFilter: filter });
+    FakeWebSocket.instances = [];
+    const done = runAppSync(opts);
+    try {
+      await waitUntil(() => (FakeWebSocket.instances[0]?.sent.length ?? 0) > 0);
+      const ws = FakeWebSocket.instances[0]!;
+      ws.emit({ type: "connection_ack" });
+      await waitUntil(() => ws.parsed().some((m) => m.type === "subscribe"));
+      ws.emit({ type: "subscribe_success" });
+      await waitUntil(() => logs.some((l) => l.startsWith("> Ready!")));
+      expect(logs).toContain(
+        "> Ready! Forwarding subscription_created, invoice_generated to http://localhost:3000/webhook (^C to quit)",
+      );
+
+      ws.emit({
+        type: "data",
+        event: [
+          JSON.stringify({ event_type: "customer_created" }),
+          JSON.stringify({ event_type: "subscription_created" }),
+          JSON.stringify({ event_type: "invoice_updated" }),
+          JSON.stringify({ event_type: "invoice_generated" }),
+        ],
+      });
+      await waitUntil(() => forwarded.length === 2);
+      expect(forwarded).toEqual(["subscription_created", "invoice_generated"]);
+      expect(filter.skipped).toBe(2);
+    } finally {
+      ac.abort();
+      await done;
+      log.mockRestore();
     }
   });
 

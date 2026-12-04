@@ -202,6 +202,14 @@ Use `--json` for machine-readable listener output:
 chargebee listen --forward-to http://localhost:3000/webhooks --json
 ```
 
+Forward only desired event types with `--events`. List exact API v2 event names, separated by commas; the flag can be repeated:
+
+```bash
+chargebee listen --forward-to http://localhost:3000/webhooks --events subscription_created,invoice_generated
+```
+
+Other events are skipped, and the count is reported when you stop. A name the CLI doesn't recognise is still applied, with a warning.
+
 Press `Ctrl+C` to stop listening.
 
 To send a past event (for example, one your handler failed on) to your local handler again:

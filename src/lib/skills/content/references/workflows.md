@@ -211,7 +211,15 @@ chargebee listen \
 
 `listen` is available only for test sites.
 
-There is no event-type filter; events for the site are forwarded to the configured URL.
+By default every event for the site is forwarded. To forward only some event types, pass exact API v2 event names to `--events` (comma-separated; the flag can be repeated):
+
+```bash
+chargebee listen \
+  --forward-to localhost:3000/webhook \
+  --events subscription_created,invoice_generated
+```
+
+Skipped events are counted when `listen` stops. An unrecognised name is still applied, with a warning; check its spelling. Legacy API v1-only event types such as `trial_end_reminder` are never delivered by `listen`; use their v2 names (for example `subscription_trial_end_reminder`).
 
 Replay a past event to the local handler, for example after fixing a handler that failed on it:
 

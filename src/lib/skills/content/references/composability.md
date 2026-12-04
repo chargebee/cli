@@ -75,7 +75,8 @@ Do not manually construct Chargebee SDK calls when a code sample is available.
 
 `chargebee listen --forward-to <url> --json` emits one JSON record per stdout line:
 `connecting`, `ready`, `forward_result`, `forward_failed`, and `stopped`. Records
-include a timestamp. Warning records and terminal errors go to stderr. These are
+include a timestamp. With `--events`, `ready` carries the selected `event_types` and
+`stopped` carries `skipped_events`, the number of events left out. Warning records and terminal errors go to stderr. These are
 listener/forwarding metadata, never full webhook or response bodies.
 
 JSON mode never prompts. Supply required arguments, use `--agent` for skill

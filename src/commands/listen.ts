@@ -12,12 +12,13 @@ import {
   resolveRegion,
   resolveSchemaType,
 } from "../lib/api/sdk.js";
-import { exitCommand, finishOutput, streamRecord, diagnostic, exitAfterOutput, isJsonMode } from "../lib/output.js";
+import { exitCommand, finishOutput, diagnostic, exitAfterOutput, isJsonMode } from "../lib/output.js";
 import type { Region } from "../lib/config/region.js";
 import { appsyncEndpoints, appsyncUnavailableMessage } from "../lib/config/urls.js";
 import { isDualModeSite } from "../lib/tunnel/dual-mode.js";
 import { AppSyncErrorCode, listenUserMessage } from "../lib/tunnel/appsync-errors.js";
 import * as display from "../lib/tunnel/display.js";
+import { EventTypeFilter, parseEventTypes, unknownEventTypesWarning } from "../lib/tunnel/event-filter.js";
 import { resolveForwardTarget } from "../lib/tunnel/forwarder.js";
 import {
   classifyNonSdkError,
@@ -56,6 +57,11 @@ function forceExit(code: number): void {
   }
 }
 
+/** Commander collector: `--events` may be given more than once. */
+function collectEvents(value: string, previous: string[] | undefined): string[] {
+  return [...(previous ?? []), value];
+}
+
 export function registerListenCommand(program: Command): void {
   const listen = program
     .command("listen")
@@ -64,8 +70,13 @@ export function registerListenCommand(program: Command): void {
       "-f, --forward-to <endpoint>",
       "Local endpoint to forward webhook events to",
     )
+    .option(
+      "--events <types>",
+      "Forward only these event types (comma-separated API v2 names, e.g. subscription_created,invoice_generated)",
+      collectEvents,
+    )
     .action(
-      async (opts: { forwardTo: string }) => {
+      async (opts: { forwardTo: string; events?: string[] }) => {
         const target = resolveForwardTarget(opts.forwardTo);
         if ("error" in target) {
           recordTelemetryError("listen_invalid_forward_to");
@@ -74,6 +85,20 @@ export function registerListenCommand(program: Command): void {
         }
         if (target.warning) {
           display.warn(target.warning);
+        }
+
+        let eventFilter: EventTypeFilter | undefined;
+        if (opts.events) {
+          const parsed = parseEventTypes(opts.events);
+          if ("error" in parsed) {
+            recordTelemetryError("listen_invalid_events");
+            display.error(parsed.error);
+            exitCommand(1);
+          }
+          if (parsed.unknown.length > 0) {
+            display.warn(unknownEventTypesWarning(parsed.unknown));
+          }
+          eventFilter = new EventTypeFilter(parsed.eventTypes);
         }
 
         let site: string;
@@ -183,6 +208,7 @@ export function registerListenCommand(program: Command): void {
           sessionId,
           responseSchemaType: schema,
           isDualMode,
+          eventFilter,
           signal: ac.signal,
         });
 
@@ -203,7 +229,7 @@ export function registerListenCommand(program: Command): void {
           display.error(message || outcome.reason);
           exitCommand(1, "listen_failed");
         }
-        streamRecord("stopped");
+        display.stopped(eventFilter?.skipped);
       },
     );
 

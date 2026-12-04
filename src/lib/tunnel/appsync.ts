@@ -2,6 +2,7 @@ import { AsyncResource } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
 
 import type { WebhookMsg } from "../protocol/types.js";
+import type { EventTypeFilter } from "./event-filter.js";
 import { emitListenPhase } from "../telemetry/index.js";
 import {
   AppSyncErrorCode,
@@ -61,6 +62,8 @@ export interface AppSyncOptions {
   sessionId: string;
   responseSchemaType?: string;
   isDualMode: boolean;
+  /** Forward only payloads it accepts (`--events`); every payload when absent. */
+  eventFilter?: EventTypeFilter;
   signal: AbortSignal;
 }
 
@@ -423,6 +426,7 @@ function connectAppSync(
     sessionId,
     responseSchemaType,
     isDualMode,
+    eventFilter,
     signal,
   } = opts;
 
@@ -593,7 +597,7 @@ function connectAppSync(
           if (connectDeadline !== undefined) clearTimeout(connectDeadline);
           connectDeadline = undefined;
           subscribedAt = Date.now();
-          display.ready(forwardTo);
+          display.ready(forwardTo, eventFilter?.eventTypes);
           emitListenPhase(subscribedPhase);
           publishControl("heartbeat");
           heartbeat = setInterval(() => publishControl("heartbeat"), heartbeatMs);
@@ -639,6 +643,7 @@ function connectAppSync(
             display.warn("Skipped a webhook event with an unreadable payload");
           }
           for (const payload of payloads) {
+            if (eventFilter && !eventFilter.accepts(payload)) continue;
             const webhookMsg = toWebhookMsg(payload);
             forwardQueue.push(() => handleEvent(webhookMsg, forwardTo));
           }
