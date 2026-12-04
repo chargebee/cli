@@ -19,7 +19,7 @@ import { isDualModeSite } from "../lib/tunnel/dual-mode.js";
 import { AppSyncErrorCode, listenUserMessage } from "../lib/tunnel/appsync-errors.js";
 import * as display from "../lib/tunnel/display.js";
 import { EventTypeFilter, parseEventTypes, unknownEventTypesWarning } from "../lib/tunnel/event-filter.js";
-import { resolveForwardTarget } from "../lib/tunnel/forwarder.js";
+import { checkSkipVerify, resolveForwardTarget } from "../lib/tunnel/forwarder.js";
 import {
   classifyNonSdkError,
   recordTelemetryError,
@@ -75,8 +75,12 @@ export function registerListenCommand(program: Command): void {
       "Forward only these event types (comma-separated API v2 names, e.g. subscription_created,invoice_generated)",
       collectEvents,
     )
+    .option(
+      "--skip-verify",
+      "Don't check the certificate of a local HTTPS endpoint (localhost, *.localhost, 127.x.x.x, ::1)",
+    )
     .action(
-      async (opts: { forwardTo: string; events?: string[] }) => {
+      async (opts: { forwardTo: string; events?: string[]; skipVerify?: boolean }) => {
         const target = resolveForwardTarget(opts.forwardTo);
         if ("error" in target) {
           recordTelemetryError("listen_invalid_forward_to");
@@ -85,6 +89,15 @@ export function registerListenCommand(program: Command): void {
         }
         if (target.warning) {
           display.warn(target.warning);
+        }
+        if (opts.skipVerify) {
+          const skip = checkSkipVerify(target.url);
+          if ("error" in skip) {
+            recordTelemetryError("listen_skip_verify_not_local");
+            display.error(skip.error);
+            exitCommand(1);
+          }
+          display.warn("warning" in skip ? skip.warning : skip.notice);
         }
 
         let eventFilter: EventTypeFilter | undefined;
@@ -211,6 +224,7 @@ export function registerListenCommand(program: Command): void {
           responseSchemaType: schema,
           isDualMode,
           eventFilter,
+          skipVerify: opts.skipVerify,
           signal: ac.signal,
         });
 

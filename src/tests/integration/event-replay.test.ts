@@ -175,12 +175,48 @@ describe("chargebee event replay", () => {
     expect(takeTelemetryError()).toBe(ReplayErrorCode.UNREACHABLE);
   });
 
+  it("sends to a local HTTPS *.localhost target without checking its certificate with --skip-verify", async () => {
+    testSite();
+    const inits: BunFetchRequestInit[] = [];
+    __setFetchForTest(async (_input, init = {}) => {
+      inits.push(init as BunFetchRequestInit);
+      return new Response(null, { status: 204 });
+    });
+    // The system resolver doesn't know *.localhost names; Bun's fetch sends them to loopback.
+    __setLookupForTest(async () => { throw Object.assign(new Error("getaddrinfo ENOTFOUND"), { code: "ENOTFOUND" }); });
+    const url = "https://dashboard.app.localhost:8443/hook";
+    const { stderr, exitCode } = await runCli(["event", "replay", "ev_123", "-f", url, "--skip-verify"]);
+    expect(exitCode).toBe(0);
+    expect(inits[0]).toMatchObject({ tls: { rejectUnauthorized: false }, redirect: "manual" });
+    expect(stderr).toBe("Local HTTPS target: certificate not verified (--skip-verify)");
+  });
+
+  it("notes that --skip-verify does nothing for an http:// target", async () => {
+    testSite();
+    const h = stubHandler(200);
+    const { stderr, exitCode } = await runCli(["event", "replay", "ev_123", "-f", h.url, "--skip-verify"]);
+    expect(exitCode).toBe(0);
+    expect(stderr).toContain(`--skip-verify has no effect: ${h.url} uses http://.`);
+  });
+
+  it("explains an untrusted local certificate and suggests --skip-verify", async () => {
+    testSite();
+    __setFetchForTest(async () => {
+      throw Object.assign(new TypeError("self signed certificate"), { code: "DEPTH_ZERO_SELF_SIGNED_CERT" });
+    });
+    const { stderr, exitCode } = await runCli(["event", "replay", "ev_123", "-f", "https://localhost:8443/hook"]);
+    expect(exitCode).toBe(7);
+    expect(stderr).toContain(
+      "The CLI doesn't trust localhost's certificate (self signed certificate). For a local development certificate, run again with --skip-verify.",
+    );
+  });
+
   it("refuses a non-loopback target before any API call", async () => {
     const constructions = testSite();
     const { stderr, exitCode } = await runCli(["event", "replay", "ev_123", "--forward-to", "https://api.example.com/hook"]);
     expect(exitCode).toBe(1);
     expect(stderr).toContain(
-      "Refusing to send to api.example.com: replay only sends to this machine (localhost, 127.0.0.1, ::1). To deliver to a deployed endpoint, use Resend on the event page.",
+      "Refusing to send to api.example.com: replay only sends to this machine (localhost, *.localhost, 127.0.0.1, ::1). To deliver to a deployed endpoint, use Resend on the event page.",
     );
     expect(constructions).toHaveLength(0);
     expect(takeTelemetryError()).toBe(ReplayErrorCode.TARGET_REFUSED);

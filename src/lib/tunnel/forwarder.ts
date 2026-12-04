@@ -27,13 +27,107 @@ export type ForwardTargetResult =
   | { url: string; warning?: string }
   | { error: string };
 
-/** `localhost`, any 127.0.0.0/8 address, or the IPv6 loopback (brackets already stripped). */
+/**
+ * `localhost`, a `*.localhost` name (RFC 6761 reserves them for loopback, and
+ * Bun's fetch sends them there by name), any 127.0.0.0/8 address, or the IPv6
+ * loopback (brackets already stripped). Decided by name only, never by DNS.
+ */
 export function isLoopbackHost(hostname: string): boolean {
+  const name = hostname.toLowerCase();
   return (
-    hostname === "localhost" ||
-    hostname === "::1" ||
-    /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(hostname)
+    name === "localhost" ||
+    name.endsWith(".localhost") ||
+    name === "::1" ||
+    /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(name)
   );
+}
+
+/** Hostname of an absolute URL, without IPv6 brackets. */
+export function forwardHostname(url: string): string {
+  return new URL(url).hostname.replace(/^\[|\]$/g, "");
+}
+
+const LOCAL_TARGETS = "localhost, *.localhost, 127.x.x.x or ::1";
+const EXTRA_CA_HINT = "To trust your own CA instead, start the CLI with NODE_EXTRA_CA_CERTS=/path/to/ca.pem (the CA's PEM file, not the site's certificate).";
+
+/**
+ * `--skip-verify` turns off certificate checks for forwards only, and only to a
+ * target on this machine, decided by name before anything connects.
+ * Returns an error for any other target, a warning when it has no effect
+ * (plain http://), and the one-line notice to show for the session otherwise.
+ */
+export function checkSkipVerify(url: string): { error: string } | { warning: string } | { notice: string } {
+  const hostname = forwardHostname(url);
+  if (!isLoopbackHost(hostname)) {
+    return {
+      error:
+        `--skip-verify only applies to local targets (${LOCAL_TARGETS}); ${hostname} is not one.\n\n` +
+        `  ${EXTRA_CA_HINT}`,
+    };
+  }
+  if (new URL(url).protocol !== "https:") {
+    return { warning: `--skip-verify has no effect: ${url} uses http://.` };
+  }
+  return { notice: "Local HTTPS target: certificate not verified (--skip-verify)" };
+}
+
+/** TLS failures that mean "this certificate isn't trusted", as Bun and Node report them. */
+const UNTRUSTED_CERT_CODES = new Set([
+  "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+  "UNABLE_TO_GET_ISSUER_CERT",
+  "UNABLE_TO_GET_ISSUER_CERT_LOCALLY",
+  "SELF_SIGNED_CERT_IN_CHAIN",
+  "DEPTH_ZERO_SELF_SIGNED_CERT",
+  "CERT_HAS_EXPIRED",
+  "CERT_NOT_YET_VALID",
+  "CERT_UNTRUSTED",
+  "ERR_TLS_CERT_ALTNAME_INVALID",
+]);
+
+/** Bun appends this to some fetch errors; it's about Bun's API, not the user's server. */
+const BUN_VERBOSE_HINT = /\s*For more information, pass `verbose: true` in the second argument to fetch\(\)\.?/;
+
+function errorCode(err: unknown): string | undefined {
+  const e = err as { code?: unknown; cause?: { code?: unknown } } | null;
+  const code = e?.code ?? e?.cause?.code;
+  return typeof code === "string" ? code : undefined;
+}
+
+/**
+ * Explain a failed request to the developer's handler in plain words, or return
+ * undefined when there is nothing better to say than the error itself.
+ * Shared by `listen` and `event replay`.
+ */
+export function describeForwardFailure(url: string, err: unknown): string | undefined {
+  const hostname = forwardHostname(url);
+  const code = errorCode(err);
+  if (code && UNTRUSTED_CERT_CODES.has(code)) {
+    const reason = err instanceof Error && err.message ? ` (${err.message})` : "";
+    const hint = isLoopbackHost(hostname)
+      ? "For a local development certificate, run again with --skip-verify."
+      : EXTRA_CA_HINT;
+    return `The CLI doesn't trust ${hostname}'s certificate${reason}. ${hint}`;
+  }
+  if (code === "ECONNRESET") {
+    return new URL(url).protocol === "http:"
+      ? `${hostname} closed the connection. If it only accepts HTTPS, use https:// in --forward-to.`
+      : `${hostname} closed the connection before replying.`;
+  }
+  return undefined;
+}
+
+export interface ForwardOptions {
+  /** Defaults to an 8s timeout. */
+  signal?: AbortSignal;
+  /** Don't check the target's certificate. Only valid for a local target; see `checkSkipVerify`. */
+  skipVerify?: boolean;
+}
+
+/** Request options for the handler: never follow a redirect; skip certificate checks only when asked. */
+export function handlerRequestInit(init: RequestInit, skipVerify: boolean | undefined): RequestInit {
+  const request: BunFetchRequestInit = { ...init, redirect: "manual" };
+  if (skipVerify) request.tls = { rejectUnauthorized: false };
+  return request;
 }
 
 const FORWARD_TO_EXAMPLE = "Example: --forward-to http://localhost:3000/webhook";
@@ -119,12 +213,14 @@ export function resolveForwardTarget(raw: string): ForwardTargetResult {
  * shape, so consumers can branch without parsing the body — an `event_type` the
  * relay didn't send in that shape is untrusted and the header is omitted rather
  * than passed through as a header value.
- * Default timeout is 8s. Connection failures include the forwarding target and a server availability hint.
+ * Default timeout is 8s. Redirects are never followed: a 3xx is returned as the
+ * response, so an event can't be bounced to another host. Connection and
+ * certificate failures are explained in plain words.
  */
 export async function forward(
   targetURL: string,
   msg: WebhookMsg,
-  signal?: AbortSignal
+  opts: ForwardOptions = {},
 ): Promise<ProxyResponse> {
   const body = Buffer.from(msg.body, "base64");
 
@@ -136,12 +232,11 @@ export async function forward(
   }
   setEventTypeHeader(headers, msg.event_type);
 
-  const resp = await fetchImpl(targetURL, {
-    method: msg.method,
-    headers,
-    body,
-    signal: signal ?? AbortSignal.timeout(8000),
-  }).catch((err: Error) => {
+  const init = handlerRequestInit(
+    { method: msg.method, headers, body, signal: opts.signal ?? AbortSignal.timeout(8000) },
+    opts.skipVerify,
+  );
+  const resp = await fetchImpl(targetURL, init).catch((err: Error) => {
     const connectionError = err as Error & { code?: string; cause?: { code?: string } };
     if (
       connectionError.code === "ECONNREFUSED" ||
@@ -149,6 +244,11 @@ export async function forward(
       /ECONNREFUSED|Unable to connect/i.test(err.message)
     ) {
       throw new Error(`Unable to forward to ${targetURL}. Ensure the server is running and reachable.`, { cause: err });
+    }
+    const explained = describeForwardFailure(targetURL, err);
+    if (explained) throw new Error(explained, { cause: err });
+    if (BUN_VERBOSE_HINT.test(err.message)) {
+      throw new Error(err.message.replace(BUN_VERBOSE_HINT, ""), { cause: err });
     }
     throw err;
   });
