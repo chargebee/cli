@@ -183,6 +183,8 @@ describe("feedback", () => {
     const { stdout } = await runCli(["feedback", "--help"]);
     expect(stdout).toContain("chargebee feedback - < note.txt");
     expect(stdout).toContain("<<'EOF'");
+    // The shell closes the heredoc only on a line that is exactly EOF, so a copied example must not indent it.
+    expect(stdout.split("\n")).toContain("EOF");
     expect(stdout).toContain('Inside "double quotes" your shell runs `backticks`');
     expect(stdout).not.toContain('chargebee feedback "');
   });
