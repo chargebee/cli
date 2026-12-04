@@ -20,6 +20,7 @@ import { setTelemetryEnabled } from "../../../../lib/telemetry/optout.js";
 import { readState, writeState } from "../../../../lib/telemetry/state.js";
 import { recordTelemetryError, takeTelemetryError } from "../../../../lib/telemetry/error.js";
 import { noteActiveSite, takeActiveSite } from "../../../../lib/telemetry/active-site.js";
+import { recordFeedbackInput, recordFeedbackWarning } from "../../../../lib/telemetry/feedback-input.js";
 import type { SpoolRecord } from "../../../../lib/telemetry/types.js";
 import { __resetKeychainForTest, __setKeychainForTest, type KeychainStore } from "../../../../lib/config/keychain.js";
 import { saveProfile } from "../../../../lib/config/profiles.js";
@@ -102,6 +103,24 @@ describe("installTelemetry recorder", () => {
     await program.parseAsync(["ping"], { from: "user" });
     __finalizeForTest(0);
     expect(() => readFileSync(spoolPath(), "utf-8")).toThrow();
+  });
+
+  it("records how feedback got its message, never the message", async () => {
+    const program = new Command();
+    program.exitOverride();
+    program.command("feedback").argument("[message]").action(() => {
+      recordFeedbackInput("arg");
+      recordFeedbackWarning();
+    });
+    installTelemetry(program, "9.9.9-test");
+    await program.parseAsync(["feedback", "secret words here"], { from: "user" });
+    __finalizeForTest(0);
+    const line = readFileSync(spoolPath(), "utf-8").trim();
+    const rec = JSON.parse(line) as SpoolRecord;
+    expect(rec.event.name).toBe("feedback");
+    expect(rec.event.metadata.fb_input).toBe("arg");
+    expect(rec.event.metadata.fb_warn).toBe("true");
+    expect(line).not.toContain("secret words");
   });
 
   it("spools an event for a successful command and records flag names", async () => {
