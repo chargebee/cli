@@ -31,7 +31,7 @@ export function registerFeedbackCommand(program: Command): void {
         `${FEEDBACK_EXAMPLES}\n` +
         "  chargebee feedback - --email you@example.com <<'EOF'\n" +
         "  what happened\n" +
-        "  EOF\n\n" +
+        "EOF\n\n" +
         'Inside "double quotes" your shell runs `backticks` and $(...) and expands\n' +
         "$VAR before the CLI sees the message. Use the prompt, stdin or 'single quotes'.\n"
     )
