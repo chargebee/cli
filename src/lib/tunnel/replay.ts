@@ -1,7 +1,15 @@
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 
-import { fetchLocalHandler, isLoopbackHost, resolveForwardTarget, setEventTypeHeader } from "./forwarder.js";
+import {
+  describeForwardFailure,
+  fetchLocalHandler,
+  forwardHostname,
+  handlerRequestInit,
+  isLoopbackHost,
+  resolveForwardTarget,
+  setEventTypeHeader,
+} from "./forwarder.js";
 
 /**
  * `chargebee event replay`: the CLI POSTs a past event to a handler on this
@@ -29,7 +37,7 @@ export type ReplayErrorCode = (typeof ReplayErrorCode)[keyof typeof ReplayErrorC
 export const REPLAY_TIMEOUT_MS = 8000;
 
 const LOOPBACK_ONLY =
-  "replay only sends to this machine (localhost, 127.0.0.1, ::1). To deliver to a deployed endpoint, use Resend on the event page.";
+  "replay only sends to this machine (localhost, *.localhost, 127.0.0.1, ::1). To deliver to a deployed endpoint, use Resend on the event page.";
 
 export type LookupFn = (
   hostname: string,
@@ -43,10 +51,6 @@ export function __setLookupForTest(fn: LookupFn | null): void {
   lookupImpl = fn ?? lookup;
 }
 
-function hostnameOf(url: string): string {
-  return new URL(url).hostname.replace(/^\[|\]$/g, "");
-}
-
 /**
  * Normalise `--forward-to` exactly as `listen` does, but refuse anything that
  * isn't a loopback host instead of warning about it.
@@ -56,7 +60,7 @@ export function resolveReplayTarget(
 ): { url: string } | { error: string; code: ReplayErrorCode } {
   const target = resolveForwardTarget(raw);
   if ("error" in target) return { error: target.error, code: ReplayErrorCode.INVALID_FORWARD_TO };
-  const hostname = hostnameOf(target.url);
+  const hostname = forwardHostname(target.url);
   if (!isLoopbackHost(hostname)) {
     return { error: `Refusing to send to ${hostname}: ${LOOPBACK_ONLY}`, code: ReplayErrorCode.TARGET_REFUSED };
   }
@@ -92,16 +96,21 @@ export function isLoopbackAddress(address: string): boolean {
 /**
  * Check the address the target will actually connect to. IP literals are
  * checked directly; `localhost` must resolve only to loopback addresses, so an
- * `/etc/hosts` entry can't redirect the payload off the machine.
+ * `/etc/hosts` entry can't redirect the payload off the machine. A
+ * `*.localhost` name that the system resolver doesn't know (macOS, most Linux)
+ * is accepted: Bun's fetch sends it to loopback by name. When it does resolve,
+ * it must resolve to loopback like `localhost`.
  * Returns an error message, or undefined when the target is local.
  */
 export async function checkLoopbackResolution(url: string): Promise<string | undefined> {
-  const hostname = hostnameOf(url);
+  const hostname = forwardHostname(url);
   if (isIP(hostname)) return undefined;
   let addresses: Array<{ address: string }>;
   try {
     addresses = await lookupImpl(hostname, { all: true, verbatim: true });
   } catch (err) {
+    const notFound = (err as { code?: unknown } | null)?.code === "ENOTFOUND";
+    if (notFound && hostname.toLowerCase().endsWith(".localhost")) return undefined;
     return `Could not resolve ${hostname}: ${err instanceof Error ? err.message : String(err)}`;
   }
   if (addresses.length === 0) return `Could not resolve ${hostname}.`;
@@ -129,7 +138,7 @@ export interface ReplayResponse {
 export async function sendReplay(
   url: string,
   event: Record<string, unknown>,
-  opts: { timeoutMs?: number } = {},
+  opts: { timeoutMs?: number; skipVerify?: boolean } = {},
 ): Promise<ReplayResponse> {
   const timeoutMs = opts.timeoutMs ?? REPLAY_TIMEOUT_MS;
   const headers = new Headers({ "Content-Type": "application/json" });
@@ -137,19 +146,19 @@ export async function sendReplay(
   const started = performance.now();
   let resp: Response;
   try {
-    resp = await fetchLocalHandler(url, {
-      method: "POST",
-      headers,
-      body: JSON.stringify(event),
-      redirect: "manual",
-      signal: AbortSignal.timeout(timeoutMs),
-    });
+    resp = await fetchLocalHandler(
+      url,
+      handlerRequestInit(
+        { method: "POST", headers, body: JSON.stringify(event), signal: AbortSignal.timeout(timeoutMs) },
+        opts.skipVerify,
+      ),
+    );
   } catch (err) {
     const timedOut = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
     throw new Error(
       timedOut
         ? `${url} did not respond within ${timeoutMs / 1000}s.`
-        : `Unable to reach ${url}. Ensure your local server is running.`,
+        : (describeForwardFailure(url, err) ?? `Unable to reach ${url}. Ensure your local server is running.`),
       { cause: err },
     );
   }

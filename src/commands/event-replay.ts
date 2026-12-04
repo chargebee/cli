@@ -7,6 +7,7 @@ import { EXIT_CODES } from "../lib/exit-codes.js";
 import { diagnostic, exitCommand, humanLog, jsonResult } from "../lib/output.js";
 import { recordTelemetryError } from "../lib/telemetry/error.js";
 import * as display from "../lib/tunnel/display.js";
+import { checkSkipVerify } from "../lib/tunnel/forwarder.js";
 import {
   checkLoopbackResolution,
   describeHandlerStatus,
@@ -20,11 +21,12 @@ const EXAMPLES = [
   "",
   "\u001b[1mEXAMPLES\u001b[0m",
   "  chargebee event replay ev_16BHbhF4s42tO2lK --forward-to http://localhost:3000/webhooks",
+  "  chargebee event replay ev_16BHbhF4s42tO2lK -f https://app.localhost:8443/webhooks --skip-verify",
   "  chargebee event replay ev_16BHbhF4s42tO2lK -f 3000 --json",
   "",
   "\u001b[1mNOTES\u001b[0m",
-  "  Available on test sites only. Sends only to this machine (localhost, 127.0.0.1, ::1);",
-  "  to deliver to a deployed endpoint, use Resend on the event page.",
+  "  Available on test sites only. Sends only to this machine (localhost, *.localhost,",
+  "  127.0.0.1, ::1); to deliver to a deployed endpoint, use Resend on the event page.",
   "  The body is the event as `chargebee event retrieve` returns it now, so fields such as",
   "  webhook_status reflect its current state rather than the original delivery.",
   "",
@@ -47,10 +49,11 @@ export function registerEventReplayCommand(program: Command): void {
     .description("Send a past event to a local webhook handler (test sites only)")
     .requiredOption(
       "-f, --forward-to <endpoint>",
-      "Local endpoint to send the event to (localhost, 127.0.0.1 or ::1)",
+      "Local endpoint to send the event to (localhost, *.localhost, 127.0.0.1 or ::1)",
     )
+    .option("--skip-verify", "Don't check the certificate of a local HTTPS endpoint")
     .addHelpText("after", EXAMPLES)
-    .action(async (eventId: string, opts: { forwardTo: string }, command: Command) => {
+    .action(async (eventId: string, opts: { forwardTo: string; skipVerify?: boolean }, command: Command) => {
       assertResourceId(eventId, command);
 
       const target = resolveReplayTarget(opts.forwardTo);
@@ -65,6 +68,11 @@ export function registerEventReplayCommand(program: Command): void {
         recordTelemetryError(ReplayErrorCode.TARGET_REFUSED);
         diagnostic(resolutionError);
         exitCommand(EXIT_CODES.ERROR, ReplayErrorCode.TARGET_REFUSED);
+      }
+      if (opts.skipVerify) {
+        // Replay targets are always local (checked above), so this only adds the notice.
+        const skip = checkSkipVerify(url);
+        diagnostic("error" in skip ? skip.error : "warning" in skip ? skip.warning : skip.notice);
       }
 
       let site: string;
@@ -98,7 +106,7 @@ export function registerEventReplayCommand(program: Command): void {
 
       let response: ReplayResponse;
       try {
-        response = await sendReplay(url, event);
+        response = await sendReplay(url, event, { skipVerify: opts.skipVerify });
       } catch (err) {
         recordTelemetryError(ReplayErrorCode.UNREACHABLE);
         diagnostic((err as Error).message);

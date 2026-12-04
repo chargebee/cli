@@ -221,6 +221,16 @@ chargebee listen \
 
 Skipped events are counted when `listen` stops. An unrecognised name is still applied, with a warning; check its spelling. Legacy API v1-only event types such as `trial_end_reminder` are never delivered by `listen`; use their v2 names (for example `subscription_trial_end_reminder`).
 
+For a local HTTPS app with a development certificate (the forward fails with "The CLI doesn't trust …'s certificate"), add `--skip-verify`:
+
+```bash
+chargebee listen \
+  --forward-to https://app.localhost:8443/webhook \
+  --skip-verify
+```
+
+`--skip-verify` works only for `localhost`, `*.localhost`, `127.x.x.x` or `::1` and only on the forwarded requests; any other host is refused. For other hosts, set `NODE_EXTRA_CA_CERTS` to the CA's PEM file. Never suggest `NODE_TLS_REJECT_UNAUTHORIZED=0`: it turns off checks for the Chargebee API too. Redirects from the handler are never followed.
+
 Replay a past event to the local handler, for example after fixing a handler that failed on it:
 
 ```bash
@@ -228,7 +238,7 @@ chargebee event list -d 'webhook_status[is]=failed' -d limit=5
 chargebee event replay <event-id> --forward-to localhost:3000/webhook
 ```
 
-`event replay` is available only for test sites and sends only to `localhost`, `127.0.0.1` or `::1`; there is no override. It exits non-zero when the handler returns a non-2xx status (exit 1) or can't be reached (exit 7). The body is the event's current state, not the exact original delivery. To deliver to a deployed endpoint, the user must use Resend on the event page.
+`event replay` is available only for test sites and sends only to `localhost`, `*.localhost`, `127.0.0.1` or `::1`; there is no override. It takes `--skip-verify` for a local HTTPS handler. It exits non-zero when the handler returns a non-2xx status (exit 1) or can't be reached (exit 7). The body is the event's current state, not the exact original delivery. To deliver to a deployed endpoint, the user must use Resend on the event page.
 
 ## 9. AI Agent Setup
 

@@ -64,6 +64,8 @@ export interface AppSyncOptions {
   isDualMode: boolean;
   /** Forward only payloads it accepts (`--events`); every payload when absent. */
   eventFilter?: EventTypeFilter;
+  /** `--skip-verify`: don't check a local HTTPS target's certificate (checked as local by the command). */
+  skipVerify?: boolean;
   signal: AbortSignal;
 }
 
@@ -427,6 +429,7 @@ function connectAppSync(
     responseSchemaType,
     isDualMode,
     eventFilter,
+    skipVerify,
     signal,
   } = opts;
 
@@ -645,7 +648,7 @@ function connectAppSync(
           for (const payload of payloads) {
             if (eventFilter && !eventFilter.accepts(payload)) continue;
             const webhookMsg = toWebhookMsg(payload);
-            forwardQueue.push(() => handleEvent(webhookMsg, forwardTo));
+            forwardQueue.push(() => handleEvent(webhookMsg, forwardTo, skipVerify));
           }
           break;
         }
@@ -677,10 +680,11 @@ function connectAppSync(
   });
 }
 
-async function handleEvent(msg: WebhookMsg, forwardTo: string): Promise<void> {
+async function handleEvent(msg: WebhookMsg, forwardTo: string, skipVerify?: boolean): Promise<void> {
   try {
-    const resp = await forward(forwardTo, msg);
-    display.event(msg.event_type, resp.status);
+    const resp = await forward(forwardTo, msg, { skipVerify });
+    const redirect = resp.status >= 300 && resp.status < 400 ? resp.headers.location : undefined;
+    display.event(msg.event_type, resp.status, redirect);
   } catch (err) {
     display.eventFailed(msg.event_type, err instanceof Error ? err.message : String(err));
   }

@@ -53,6 +53,7 @@ describe("resolveReplayTarget", () => {
     expect(resolveReplayTarget("3000")).toEqual({ url: "http://localhost:3000" });
     expect(resolveReplayTarget("127.0.0.2:8080/hook")).toEqual({ url: "http://127.0.0.2:8080/hook" });
     expect(resolveReplayTarget("https://[::1]:8443/x")).toEqual({ url: "https://[::1]:8443/x" });
+    expect(resolveReplayTarget("https://app.localhost:8443/x")).toEqual({ url: "https://app.localhost:8443/x" });
   });
 
   test("passes through malformed-target errors", () => {
@@ -67,13 +68,15 @@ describe("resolveReplayTarget", () => {
     ["http://10.0.0.5/hook", "10.0.0.5"],
     ["http://host.docker.internal:3000/hook", "host.docker.internal"],
     ["http://[::ffff:7f00:1]:3000/hook", "::ffff:7f00:1"],
+    ["https://localhost.example.com/hook", "localhost.example.com"],
+    ["https://app.test/hook", "app.test"],
   ])("refuses non-loopback target %s", (raw, host) => {
     const result = resolveReplayTarget(raw);
     expect("error" in result).toBe(true);
     if (!("error" in result)) return;
     expect(result.error).toContain(`Refusing to send to ${host}`);
     expect(result.code).toBe(ReplayErrorCode.TARGET_REFUSED);
-    expect(result.error).toContain("replay only sends to this machine (localhost, 127.0.0.1, ::1)");
+    expect(result.error).toContain("replay only sends to this machine (localhost, *.localhost, 127.0.0.1, ::1)");
     expect(result.error).toContain("use Resend on the event page");
   });
 });
@@ -113,6 +116,18 @@ describe("checkLoopbackResolution", () => {
     __setLookupForTest(async () => { throw new Error("ENOTFOUND"); });
     expect(await checkLoopbackResolution("http://localhost/x")).toContain("Could not resolve localhost: ENOTFOUND");
   });
+
+  test("accepts a *.localhost name the system resolver doesn't know", async () => {
+    __setLookupForTest(async () => { throw Object.assign(new Error("getaddrinfo ENOTFOUND"), { code: "ENOTFOUND" }); });
+    expect(await checkLoopbackResolution("https://app.localhost:8443/x")).toBeUndefined();
+    // Not found means "not found" only for *.localhost; plain localhost still has to resolve.
+    expect(await checkLoopbackResolution("http://localhost/x")).toContain("Could not resolve localhost");
+  });
+
+  test("a *.localhost name that does resolve must resolve to loopback", async () => {
+    __setLookupForTest(async () => [{ address: "10.1.2.3", family: 4 }]);
+    expect(await checkLoopbackResolution("https://app.localhost/x")).toContain("it resolves to 10.1.2.3");
+  });
 });
 
 describe("sendReplay", () => {
@@ -147,6 +162,24 @@ describe("sendReplay", () => {
     const seen = stubHandler(() => new Response(null, { status: 307, headers: { location: elsewhere } }));
     expect(await sendReplay(url, event)).toEqual({ status: 307, durationMs: expect.any(Number), location: elsewhere });
     expect(seen[0]!.init.redirect).toBe("manual");
+  });
+
+  test("checks certificates unless --skip-verify is given", async () => {
+    const seen = stubHandler(() => new Response("ok", { status: 200 }));
+    await sendReplay("https://localhost:8443/x", event);
+    await sendReplay("https://localhost:8443/x", event, { skipVerify: true });
+    expect((seen[0]!.init as BunFetchRequestInit).tls).toBeUndefined();
+    expect((seen[1]!.init as BunFetchRequestInit).tls).toEqual({ rejectUnauthorized: false });
+    expect(seen[1]!.init.redirect).toBe("manual");
+  });
+
+  test("explains an untrusted local certificate", async () => {
+    stubHandler(() => {
+      throw Object.assign(new TypeError("unable to verify the first certificate"), { code: "UNABLE_TO_VERIFY_LEAF_SIGNATURE" });
+    });
+    await expect(sendReplay("https://localhost:8443/x", event)).rejects.toThrow(
+      "The CLI doesn't trust localhost's certificate (unable to verify the first certificate). For a local development certificate, run again with --skip-verify.",
+    );
   });
 
   test("reports an unreachable handler", async () => {

@@ -186,6 +186,102 @@ describe("chargebee listen", () => {
     expect(records[4]).toMatchObject({ skipped_events: 1 });
   });
 
+  it("forwards to a local HTTPS target without checking its certificate with --skip-verify", async () => {
+    env.set("CHARGEBEE_SITE", "acme-test");
+    env.set("CHARGEBEE_API_KEY", "test_xxx");
+    __setAppsyncTableForTest({
+      ".chargebee.com": { us: { dnsPrefix: "testapiid", region: "us-east-2" } },
+    });
+    installTunnelFakes();
+    installFakeClient({ constructions: [] });
+    const inits: BunFetchRequestInit[] = [];
+    __setFetchForTest(async (_url, init) => {
+      inits.push(init as BunFetchRequestInit);
+      return new Response(null, { status: 302, headers: { location: "https://example.com/elsewhere" } });
+    });
+    const pending = runCli([
+      "listen", "--forward-to", "https://dashboard.app.localhost/hook", "--skip-verify", "--json",
+    ]);
+    const ws = await handshakeFakeAppSync();
+    ws.emit({ type: "data", event: JSON.stringify({ event_type: "customer_created" }) });
+    await waitUntil(() => inits.length === 1);
+    process.emit("SIGINT");
+    const result = await pending;
+
+    expect(result.exitCode).toBe(0);
+    expect(inits[0]).toMatchObject({ tls: { rejectUnauthorized: false }, redirect: "manual" });
+    // *.localhost is local: the only warning is the --skip-verify notice, not "non-loopback host".
+    expect(result.stderr.trim().split("\n").map((line) => JSON.parse(line))).toEqual([
+      expect.objectContaining({
+        type: "warning",
+        message: "Local HTTPS target: certificate not verified (--skip-verify)",
+      }),
+    ]);
+    const records = result.stdout.trim().split("\n").map((line) => JSON.parse(line));
+    expect(records[2]).toMatchObject({
+      type: "forward_result",
+      http_status: 302,
+      location: "https://example.com/elsewhere",
+    });
+  });
+
+  it("checks certificates when --skip-verify is not given, and explains the failure", async () => {
+    env.set("CHARGEBEE_SITE", "acme-test");
+    env.set("CHARGEBEE_API_KEY", "test_xxx");
+    __setAppsyncTableForTest({
+      ".chargebee.com": { us: { dnsPrefix: "testapiid", region: "us-east-2" } },
+    });
+    installTunnelFakes();
+    installFakeClient({ constructions: [] });
+    const inits: BunFetchRequestInit[] = [];
+    __setFetchForTest(async (_url, init) => {
+      inits.push(init as BunFetchRequestInit);
+      throw Object.assign(new TypeError("unable to verify the first certificate"), {
+        code: "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+      });
+    });
+    const pending = runCli(["listen", "--forward-to", "https://127.0.0.1:443/hook"]);
+    const ws = await handshakeFakeAppSync();
+    ws.emit({ type: "data", event: JSON.stringify({ event_type: "customer_created" }) });
+    await waitUntil(() => inits.length === 1);
+    process.emit("SIGINT");
+    const result = await pending;
+
+    expect(inits[0]?.tls).toBeUndefined();
+    expect(result.stdout).toContain(
+      "customer_created → failed: The CLI doesn't trust 127.0.0.1's certificate (unable to verify the first certificate). For a local development certificate, run again with --skip-verify.",
+    );
+  });
+
+  it.each([
+    ["https://dashboard.example.test/hook", "dashboard.example.test"],
+    ["https://localhost.example.com/hook", "localhost.example.com"],
+  ])("refuses --skip-verify for non-local %s before connecting", async (url, host) => {
+    env.set("CHARGEBEE_SITE", "acme-test");
+    env.set("CHARGEBEE_API_KEY", "test_xxx");
+    installTunnelFakes();
+    FakeWebSocket.instances = [];
+    const { stderr, stdout, exitCode } = await runCli(["listen", "--forward-to", url, "--skip-verify"]);
+    expect(exitCode).toBe(1);
+    expect(stderr).toContain(`--skip-verify only applies to local targets (localhost, *.localhost, 127.x.x.x or ::1); ${host} is not one.`);
+    expect(stderr).toContain("NODE_EXTRA_CA_CERTS=/path/to/ca.pem");
+    expect(`${stderr}\n${stdout}`).not.toContain("Ready!");
+    expect(FakeWebSocket.instances).toHaveLength(0);
+  });
+
+  it("notes that --skip-verify does nothing for an http:// target", async () => {
+    env.set("CHARGEBEE_SITE", "acme-test");
+    env.set("CHARGEBEE_API_KEY", "test_xxx");
+    __setAppsyncTableForTest({
+      ".chargebee.com": { us: { dnsPrefix: "testapiid", region: "us-east-2" } },
+    });
+    installTunnelFakes();
+    installFakeClient({ constructions: [] });
+    const { exitCode, stderr } = await runListenUntilQuit(["--skip-verify"]);
+    expect(exitCode).toBe(0);
+    expect(stderr).toContain("--skip-verify has no effect: http://localhost:4000/hook uses http://.");
+  });
+
   describe("after Ctrl+C in a terminal", () => {
     /**
      * Run listen with stderr on a terminal, skip one event, then stop with `signal`.

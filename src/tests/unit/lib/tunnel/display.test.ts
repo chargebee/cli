@@ -85,6 +85,32 @@ describe("listen display", () => {
     }
   });
 
+  it("says where a redirect pointed and that it wasn't followed", () => {
+    const log = spyOn(console, "log").mockImplementation(() => {});
+    try {
+      event("subscription_created", 302, "https://example.com/hook");
+      event("subscription_created", 302);
+      expect(String(log.mock.calls[0]?.[0])).toMatch(
+        /subscription_created \u2192 302 \(redirect to https:\/\/example\.com\/hook not followed; put the final URL in --forward-to\)$/,
+      );
+      expect(String(log.mock.calls[1]?.[0])).toMatch(/subscription_created \u2192 302 \(non-2xx\)$/);
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it("strips control characters from a redirect location and caps its length", () => {
+    const log = spyOn(console, "log").mockImplementation(() => {});
+    try {
+      event("subscription_created", 301, `https://x/\u001b[2J${"a".repeat(300)}`);
+      const line = String(log.mock.calls[0]?.[0]);
+      expect(line).not.toContain("\u001b");
+      expect(line).toContain(`redirect to https://x/[2J${"a".repeat(187)}…`);
+    } finally {
+      log.mockRestore();
+    }
+  });
+
   it("prints a distinct line for a forward that never reached the local server", () => {
     const log = spyOn(console, "log").mockImplementation(() => {});
     try {

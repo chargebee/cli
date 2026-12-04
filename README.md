@@ -212,13 +212,19 @@ Other events are skipped, and the count is reported when you stop. A name the CL
 
 Press `Ctrl+C` to stop listening.
 
+For a local HTTPS app with a development certificate, add `--skip-verify`. It works only for `localhost`, `*.localhost`, `127.x.x.x` and `::1`:
+
+```bash
+chargebee listen --forward-to https://app.localhost:8443/webhooks --skip-verify
+```
+
 To send a past event (for example, one your handler failed on) to your local handler again:
 
 ```bash
 chargebee event replay event-id --forward-to http://localhost:3000/webhooks
 ```
 
-Replay works on test sites only and sends only to this machine (`localhost`, `127.0.0.1`, `::1`). It sends the event as `chargebee event retrieve` returns it now, so fields such as `webhook_status` show its current state. To deliver an event to a deployed endpoint, use **Resend** on the event page in Chargebee.
+Replay works on test sites only and sends only to this machine (`localhost`, `*.localhost`, `127.0.0.1`, `::1`). It sends the event as `chargebee event retrieve` returns it now, so fields such as `webhook_status` show its current state. To deliver an event to a deployed endpoint, use **Resend** on the event page in Chargebee.
 
 ## Use with AI Agents
 
