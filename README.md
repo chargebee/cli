@@ -218,6 +218,8 @@ For a local HTTPS app with a development certificate, add `--skip-verify`. It wo
 chargebee listen --forward-to https://app.localhost:8443/webhooks --skip-verify
 ```
 
+The standalone binary also trusts your operating system's certificate store, so a local CA you've already trusted (for example with `mkcert -install`) works without `--skip-verify`.
+
 To send a past event (for example, one your handler failed on) to your local handler again:
 
 ```bash
