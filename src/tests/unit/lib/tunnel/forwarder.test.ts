@@ -2,13 +2,14 @@ import { afterEach, describe, expect, test } from "bun:test";
 
 import type { WebhookMsg } from "../../../../lib/protocol/types.js";
 import {
-  __setFetchForTest,
+  __setHandlerRequestForTest,
   checkSkipVerify,
   describeForwardFailure,
   forward,
   isLoopbackHost,
   resolveForwardTarget,
 } from "../../../../lib/tunnel/forwarder.js";
+import type { LocalRequestInit } from "../../../../lib/tunnel/local-request.js";
 
 function tlsError(code: string, message: string): Error {
   return Object.assign(new TypeError(message), { code });
@@ -31,13 +32,13 @@ const msg: WebhookMsg = {
 };
 
 afterEach(() => {
-  __setFetchForTest(null);
+  __setHandlerRequestForTest(null);
 });
 
 describe("forward", () => {
   test("strips hop-by-hop headers and injects X-Chargebee-Event-Type", async () => {
     const seen: { url: string; method?: string; headers: Record<string, string>; body: string }[] = [];
-    __setFetchForTest(async (url, init) => {
+    __setHandlerRequestForTest(async (url, init) => {
       const headers: Record<string, string> = {};
       new Headers(init?.headers).forEach((v, k) => {
         headers[k] = v;
@@ -74,41 +75,39 @@ describe("forward", () => {
     { label: "Bun message without code", error: new Error("Unable to connect. Is the computer able to access the url?") },
     { label: "Node nested connection error", error: new TypeError("fetch failed", { cause: { code: "ECONNREFUSED" } }) },
   ])("explains an unavailable target: $label", async ({ error }) => {
-    __setFetchForTest(async () => { throw error; });
+    __setHandlerRequestForTest(async () => { throw error; });
     const failure = await forward("http://localhost:3000/webhook", msg).catch(error => error);
     expect(failure.message).toBe("Unable to forward to http://localhost:3000/webhook. Ensure the server is running and reachable.");
     expect(failure.cause).toBe(error);
   });
 
   test("rethrows other fetch errors", async () => {
-    __setFetchForTest(async () => {
+    __setHandlerRequestForTest(async () => {
       throw new Error("the socket hung up");
     });
     await expect(forward("http://localhost:3000/webhook", msg)).rejects.toThrow("the socket hung up");
   });
 
-  test("never follows a redirect and checks certificates by default", async () => {
-    let init: BunFetchRequestInit | undefined;
-    __setFetchForTest(async (_url, i) => {
-      init = i as BunFetchRequestInit;
+  test("returns a redirect as the response and checks certificates by default", async () => {
+    let init: LocalRequestInit | undefined;
+    __setHandlerRequestForTest(async (_url, i) => {
+      init = i;
       return new Response(null, { status: 302, headers: { location: "https://example.com/elsewhere" } });
     });
     const resp = await forward("https://localhost:8443/webhook", msg);
     expect(resp.status).toBe(302);
     expect(resp.headers.location).toBe("https://example.com/elsewhere");
-    expect(init?.redirect).toBe("manual");
-    expect(init?.tls).toBeUndefined();
+    expect(init?.skipVerify).toBeUndefined();
   });
 
   test("skips certificate checks for this request only with skipVerify", async () => {
-    let init: BunFetchRequestInit | undefined;
-    __setFetchForTest(async (_url, i) => {
-      init = i as BunFetchRequestInit;
+    let init: LocalRequestInit | undefined;
+    __setHandlerRequestForTest(async (_url, i) => {
+      init = i;
       return new Response("ok", { status: 200 });
     });
     await forward("https://app.localhost:8443/webhook", msg, { skipVerify: true });
-    expect(init?.tls).toEqual({ rejectUnauthorized: false });
-    expect(init?.redirect).toBe("manual");
+    expect(init?.skipVerify).toBe(true);
   });
 
   test.each([
@@ -120,7 +119,7 @@ describe("forward", () => {
     ["ERR_TLS_CERT_ALTNAME_INVALID", "Hostname/IP does not match certificate's altnames"],
   ])("explains %s for a local target and points at --skip-verify", async (code, text) => {
     const error = tlsError(code, text);
-    __setFetchForTest(async () => { throw error; });
+    __setHandlerRequestForTest(async () => { throw error; });
     const failure = await forward("https://127.0.0.1:443/webhook", msg).catch((e) => e);
     expect(failure.message).toBe(
       `The CLI doesn't trust 127.0.0.1's certificate (${text}). For a local development certificate, run again with --skip-verify.`,
@@ -129,34 +128,25 @@ describe("forward", () => {
   });
 
   test("points a non-local target at NODE_EXTRA_CA_CERTS, not --skip-verify", async () => {
-    __setFetchForTest(async () => { throw tlsError("UNABLE_TO_VERIFY_LEAF_SIGNATURE", "unable to verify the first certificate"); });
+    __setHandlerRequestForTest(async () => { throw tlsError("UNABLE_TO_VERIFY_LEAF_SIGNATURE", "unable to verify the first certificate"); });
     const failure = await forward("https://dashboard.example.test/webhook", msg).catch((e) => e);
     expect(failure.message).toContain("doesn't trust dashboard.example.test's certificate");
     expect(failure.message).toContain("NODE_EXTRA_CA_CERTS=/path/to/ca.pem");
     expect(failure.message).not.toContain("--skip-verify");
   });
 
-  test("explains a reset from an HTTPS-only server and drops Bun's fetch hint", async () => {
-    const bunText = "The socket connection was closed unexpectedly. For more information, pass `verbose: true` in the second argument to fetch()";
-    __setFetchForTest(async () => { throw tlsError("ECONNRESET", bunText); });
+  test("explains a reset from an HTTPS-only server", async () => {
+    __setHandlerRequestForTest(async () => { throw tlsError("ECONNRESET", "socket hang up"); });
     const plain = await forward("http://app.localhost/webhook", msg).catch((e) => e);
     expect(plain.message).toBe("app.localhost closed the connection. If it only accepts HTTPS, use https:// in --forward-to.");
     const secure = await forward("https://app.localhost/webhook", msg).catch((e) => e);
     expect(secure.message).toBe("app.localhost closed the connection before replying.");
   });
 
-  test("drops Bun's fetch hint from other errors", async () => {
-    __setFetchForTest(async () => {
-      throw new Error("Something odd. For more information, pass `verbose: true` in the second argument to fetch()");
-    });
-    const failure = await forward("http://localhost:3000/webhook", msg).catch((e) => e);
-    expect(failure.message).toBe("Something odd.");
-  });
-
   test("forwards a caller abort signal", async () => {
     const ac = new AbortController();
     let passed: AbortSignal | undefined;
-    __setFetchForTest(async (_url, init) => {
+    __setHandlerRequestForTest(async (_url, init) => {
       passed = init?.signal as AbortSignal | undefined;
       return new Response("ok", { status: 200 });
     });
@@ -166,7 +156,7 @@ describe("forward", () => {
 
   test("omits X-Chargebee-Event-Type rather than pass through a hostile value", async () => {
     let headers: Record<string, string> = {};
-    __setFetchForTest(async (_url, init) => {
+    __setHandlerRequestForTest(async (_url, init) => {
       const h: Record<string, string> = {};
       new Headers(init?.headers).forEach((v, k) => {
         h[k] = v;
@@ -185,7 +175,7 @@ describe("forward", () => {
 
   test("keeps X-Chargebee-Event-Type for a well-formed event type", async () => {
     let headers: Record<string, string> = {};
-    __setFetchForTest(async (_url, init) => {
+    __setHandlerRequestForTest(async (_url, init) => {
       const h: Record<string, string> = {};
       new Headers(init?.headers).forEach((v, k) => {
         h[k] = v;
@@ -276,6 +266,37 @@ describe("resolveForwardTarget", () => {
   ])("accepts %s -> %s with no warning", (input, expected) => {
     const result = resolveForwardTarget(input);
     expect(result).toEqual({ url: expected });
+  });
+
+  test.each([
+    ["443", "https://localhost:443"],
+    [":443/webhook", "https://localhost:443/webhook"],
+    ["localhost:443/webhook", "https://localhost:443/webhook"],
+    ["127.0.0.1:443/webhook/service", "https://127.0.0.1:443/webhook/service"],
+    ["[::1]:443/x", "https://[::1]:443/x"],
+    ["::1:443/x", "https://[::1]:443/x"],
+  ])("turns port-443 shorthand %s into %s", (input, expected) => {
+    expect(resolveForwardTarget(input)).toEqual({ url: expected });
+  });
+
+  test("keeps shorthand on other ports, and explicit schemes, as given", () => {
+    expect(resolveForwardTarget("localhost:4430")).toEqual({ url: "http://localhost:4430" });
+    expect(resolveForwardTarget("https://localhost:443/x")).toEqual({ url: "https://localhost:443/x" });
+  });
+
+  test("warns about an explicit http:// on port 443", () => {
+    expect(resolveForwardTarget("http://127.0.0.1:443/x")).toEqual({
+      url: "http://127.0.0.1:443/x",
+      warning: "--forward-to uses http:// on port 443, which usually expects https://.",
+    });
+  });
+
+  test("gives both warnings for a non-loopback http:// target on port 443", () => {
+    const result = resolveForwardTarget("http://example.com:443/x");
+    expect("warning" in result && result.warning?.split("\n")).toEqual([
+      "--forward-to points at a non-loopback host (example.com); webhook payloads may contain customer data.",
+      "--forward-to uses http:// on port 443, which usually expects https://.",
+    ]);
   });
 
   test("treats a *.localhost URL as local (no warning)", () => {

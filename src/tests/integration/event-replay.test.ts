@@ -8,7 +8,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { __resetRuntimeState } from "../../lib/api/sdk.js";
-import { __setFetchForTest } from "../../lib/tunnel/forwarder.js";
+import { __setHandlerRequestForTest } from "../../lib/tunnel/forwarder.js";
+import type { LocalRequestInit } from "../../lib/tunnel/local-request.js";
 import { __setLookupForTest, ReplayErrorCode } from "../../lib/tunnel/replay.js";
 import { takeTelemetryError } from "../../lib/telemetry/error.js";
 import {
@@ -32,7 +33,7 @@ const HANDLER_URL = "http://127.0.0.1:3000/webhooks";
 /** Stand in for the local handler: record each request and reply with `status`. */
 function stubHandler(status: number, headers: Record<string, string> = {}) {
   const seen: Seen[] = [];
-  __setFetchForTest(async (input, init = {}) => {
+  __setHandlerRequestForTest(async (input, init) => {
     const h: Record<string, string> = {};
     new Headers(init.headers).forEach((v, k) => { h[k] = v; });
     seen.push({ url: String(input), headers: h, body: String(init.body ?? "") });
@@ -65,7 +66,7 @@ afterEach(() => {
   env.restore();
   restoreStderrTty?.();
   restoreStderrTty = undefined;
-  __setFetchForTest(null);
+  __setHandlerRequestForTest(null);
   __setLookupForTest(null);
   uninstallFakeClient();
   __resetRuntimeState();
@@ -165,7 +166,7 @@ describe("chargebee event replay", () => {
   it("exits 7 when the handler can't be reached", async () => {
     testSite();
     const h = stubHandler(200);
-    __setFetchForTest(async () => { throw new TypeError("fetch failed"); });
+    __setHandlerRequestForTest(async () => { throw new TypeError("fetch failed"); });
     const { stdout, stderr, exitCode } = await runCli(["event", "replay", "ev_123", "--forward-to", h.url, "--json"]);
     expect(exitCode).toBe(7);
     expect(stdout).toBe("");
@@ -177,17 +178,19 @@ describe("chargebee event replay", () => {
 
   it("sends to a local HTTPS *.localhost target without checking its certificate with --skip-verify", async () => {
     testSite();
-    const inits: BunFetchRequestInit[] = [];
-    __setFetchForTest(async (_input, init = {}) => {
-      inits.push(init as BunFetchRequestInit);
+    const inits: LocalRequestInit[] = [];
+    __setHandlerRequestForTest(async (_input, init) => {
+      inits.push(init);
       return new Response(null, { status: 204 });
     });
-    // The system resolver doesn't know *.localhost names; Bun's fetch sends them to loopback.
-    __setLookupForTest(async () => { throw Object.assign(new Error("getaddrinfo ENOTFOUND"), { code: "ENOTFOUND" }); });
+    // *.localhost always connects to loopback, so DNS isn't consulted.
+    let lookups = 0;
+    __setLookupForTest(async () => { lookups++; return [{ address: "10.1.2.3", family: 4 }]; });
     const url = "https://dashboard.app.localhost:8443/hook";
     const { stderr, exitCode } = await runCli(["event", "replay", "ev_123", "-f", url, "--skip-verify"]);
     expect(exitCode).toBe(0);
-    expect(inits[0]).toMatchObject({ tls: { rejectUnauthorized: false }, redirect: "manual" });
+    expect(inits[0]).toMatchObject({ skipVerify: true });
+    expect(lookups).toBe(0);
     expect(stderr).toBe("Local HTTPS target: certificate not verified (--skip-verify)");
   });
 
@@ -201,7 +204,7 @@ describe("chargebee event replay", () => {
 
   it("explains an untrusted local certificate and suggests --skip-verify", async () => {
     testSite();
-    __setFetchForTest(async () => {
+    __setHandlerRequestForTest(async () => {
       throw Object.assign(new TypeError("self signed certificate"), { code: "DEPTH_ZERO_SELF_SIGNED_CERT" });
     });
     const { stderr, exitCode } = await runCli(["event", "replay", "ev_123", "-f", "https://localhost:8443/hook"]);
