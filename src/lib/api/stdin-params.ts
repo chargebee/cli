@@ -4,6 +4,7 @@ import { getOperation } from "@chargebee/code-sample-generator/node";
 import { diagnostic, isJsonMode } from "../output.js";
 import { LIST_NON_FILTER_KEYS, LIST_OPS_DOC_URL, assertSafeParameterKey, parseDataFlags } from "../codesample/index.js";
 import { resolveCatalogVersion } from "./sdk.js";
+import { readStdinText } from "../stdin.js";
 import { bracketPath, buildParams, typeJsonScalars, type ParamEntry } from "./params.js";
 
 export interface OperationParamOptions {
@@ -24,24 +25,8 @@ export class StdinParamsError extends Error {
 
 type CommandExit = Pick<Command, "error">;
 
-function defaultStdinSource(): AsyncIterable<Buffer | string> {
-  return process.stdin;
-}
-
-let stdinSource: () => AsyncIterable<Buffer | string> = defaultStdinSource;
-
-/** Test hook. Pass null to restore reading process.stdin. */
-export function __setStdinSource(source: (() => AsyncIterable<Buffer | string>) | null): void {
-  stdinSource = source ?? defaultStdinSource;
-}
-
-async function readStdinText(): Promise<string> {
-  const chunks: Buffer[] = [];
-  for await (const chunk of stdinSource()) {
-    chunks.push(typeof chunk === "string" ? Buffer.from(chunk) : Buffer.from(chunk));
-  }
-  return Buffer.concat(chunks).toString("utf8");
-}
+/** Test hook, re-exported from the shared stdin reader. */
+export { __setStdinSource } from "../stdin.js";
 
 /**
  * Turn a JSON object into the params object the SDK form-encodes.

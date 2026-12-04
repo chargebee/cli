@@ -27,7 +27,7 @@ chargebee docs <resource> <operation>
 | `chargebee auth rename <old> <new>` | Rename a saved profile without re-entering its API key. |
 | `chargebee auth remove [name]` | Remove a saved profile. |
 | `chargebee open [shortcut] [id]` | Open a Chargebee page. Without a shortcut, opens the dashboard. |
-| `chargebee feedback <message> [--email address]` | Send feedback about the CLI. A message is required. A configured site name is included. The API key is not. For HTTP agent reports, read [Structured agent feedback](#structured-agent-feedback). |
+| `chargebee feedback [message\|-] [--email address]` | Send feedback about the CLI. Pass `-` to read the message from stdin (agents: a quoted `<<'EOF'` heredoc); with no message in a terminal it prompts. Never put backticks or `$` inside a double-quoted message. A configured site name is included. The API key is not. For HTTP agent reports, read [Structured agent feedback](#structured-agent-feedback). |
 
 `chargebee whoami` is an alias for `chargebee auth status`.
 
@@ -101,7 +101,7 @@ For example, merge this fragment into the top level of a report only when those 
 
 ### Human reports and responses
 
-For human feedback, prefer `chargebee feedback "what happened"`. A direct HTTP human report requires a nonblank `comments` string of at most 4,000 characters and `cli_version` in the format above. It may include `email` and `site_name`, but must not mix in the agent report objects.
+For human feedback, prefer `chargebee feedback` (prompt) or `chargebee feedback - <<'EOF' … EOF`. A direct HTTP human report requires a nonblank `comments` string of at most 4,000 characters and `cli_version` in the format above. It may include `email` and `site_name`, but must not mix in the agent report objects.
 
 A successful POST returns HTTP `201` with `receipt.id` and `receipt.status: "accepted"`. Retain the receipt ID; receipt polling is not available. A `400` validation error means the payload needs correction. After a timeout, acceptance is unknown: do not automatically repeat a POST, since retry deduplication is not advertised.
 

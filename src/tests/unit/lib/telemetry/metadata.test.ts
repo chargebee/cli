@@ -98,6 +98,18 @@ describe("buildMetadata runtime context", () => {
     expect(meta.im).toBe("npm");
     expect(meta.first_run).toBe("2026-10-07");
   });
+
+  it("emits fb_input and fb_warn only when provided", () => {
+    const bare = buildMetadata({ flagNames: [], status: "ok" });
+    expect("fb_input" in bare).toBe(false);
+    expect("fb_warn" in bare).toBe(false);
+    const quiet = buildMetadata({ flagNames: [], status: "ok", feedbackInput: "prompt", feedbackWarned: false });
+    expect(quiet.fb_input).toBe("prompt");
+    expect("fb_warn" in quiet).toBe(false);
+    const warned = buildMetadata({ flagNames: [], status: "ok", feedbackInput: "arg", feedbackWarned: true });
+    expect(warned.fb_input).toBe("arg");
+    expect(warned.fb_warn).toBe("true");
+  });
 });
 
 describe("runtimeVersion", () => {

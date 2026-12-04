@@ -117,14 +117,16 @@ See [references/composability.md](references/composability.md) for scripting and
 
 ## Feedback
 
-Send CLI feedback from the terminal:
+Send CLI feedback from the terminal. Agents pass the message on stdin with a quoted heredoc, so the shell never runs backticks or expands `$` inside it:
 
 ```bash
-chargebee feedback "what happened"
-chargebee feedback "what happened" --email you@example.com
+chargebee feedback - --email you@example.com <<'EOF'
+`chargebee listen --forward-to https://localhost:8443/webhook` fails with:
+failed: unable to verify the first certificate
+EOF
 ```
 
-A message is required. The configured site name is included when one is available. The API key is not.
+Never put a message containing `` `backticks` ``, `$(...)` or `$VAR` inside "double quotes" on the command line: the shell runs or expands them first, and a quoted command really runs. In a terminal, `chargebee feedback` with no message opens a prompt. The configured site name is included when one is available. The API key is not.
 
 Agents that submit a structured report start from the discovery document. GET it, then POST to `endpoints.feedback.submit.url` in the response:
 
