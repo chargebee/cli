@@ -68,10 +68,24 @@ export function sanitizeEventType(eventType: string): string {
   return stripped.length > MAX_EVENT_TYPE_LEN ? stripped.slice(0, MAX_EVENT_TYPE_LEN) : stripped;
 }
 
-export function ready(forwardTo: string): void {
+/** `eventTypes` is the `--events` selection; absent means every event is forwarded. */
+export function ready(forwardTo: string, eventTypes?: readonly string[]): void {
   stopProgress();
-  if (streamRecord("ready", { forward_to: forwardTo })) return;
-  console.log(`> Ready! Forwarding events to ${forwardTo} (^C to quit)`);
+  if (streamRecord("ready", eventTypes ? { forward_to: forwardTo, event_types: eventTypes } : { forward_to: forwardTo })) return;
+  const what = eventTypes ? eventTypes.map(sanitizeEventType).join(", ") : "events";
+  console.log(`> Ready! Forwarding ${what} to ${forwardTo} (^C to quit)`);
+}
+
+/**
+ * Close the run. With `--events`, report how many events were left out, so an
+ * empty output can be told apart from no events arriving at all.
+ */
+export function stopped(skippedEvents?: number): void {
+  if (streamRecord("stopped", skippedEvents === undefined ? {} : { skipped_events: skippedEvents })) return;
+  if (skippedEvents) {
+    const noun = skippedEvents === 1 ? "event" : "events";
+    console.log(`> Skipped ${skippedEvents} ${noun} not selected by --events`);
+  }
 }
 
 /**

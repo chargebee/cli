@@ -136,6 +136,70 @@ describe("chargebee listen", () => {
     expect(result.stdout).not.toContain("appsync");
   });
 
+  it("forwards only the event types selected with --events and reports the rest as skipped", async () => {
+    env.set("CHARGEBEE_SITE", "acme-test");
+    env.set("CHARGEBEE_API_KEY", "test_xxx");
+    __setAppsyncTableForTest({
+      ".chargebee.com": { us: { dnsPrefix: "testapiid", region: "us-east-2" } },
+    });
+    installTunnelFakes();
+    installFakeClient({ constructions: [] });
+    const forwarded: string[] = [];
+    __setFetchForTest(async (_url, init) => {
+      forwarded.push(String(new Headers(init?.headers).get("x-chargebee-event-type")));
+      return new Response("ok", { status: 200 });
+    });
+    const pending = runCli([
+      "listen", "--forward-to", "http://localhost:4000/hook", "--json",
+      "--events", "subscription_created", "--events", "invoice_generated,subscripton_changed",
+    ]);
+    const ws = await handshakeFakeAppSync();
+    ws.emit({
+      type: "data",
+      event: [
+        JSON.stringify({ event_type: "customer_created" }),
+        JSON.stringify({ event_type: "subscription_created" }),
+        JSON.stringify({ event_type: "invoice_generated" }),
+      ],
+    });
+    await waitUntil(() => forwarded.length === 2);
+    process.emit("SIGINT");
+    const result = await pending;
+
+    expect(result.exitCode).toBe(0);
+    expect(forwarded).toEqual(["subscription_created", "invoice_generated"]);
+    const warnings = result.stderr.trim().split("\n").map((line) => JSON.parse(line));
+    expect(warnings).toEqual([
+      expect.objectContaining({
+        type: "warning",
+        message: expect.stringContaining('--events: "subscripton_changed" is not a known event type.'),
+      }),
+    ]);
+    const records = result.stdout.trim().split("\n").map((line) => JSON.parse(line));
+    expect(records.map((record) => record.type)).toEqual([
+      "connecting", "ready", "forward_result", "forward_result", "stopped",
+    ]);
+    expect(records[1]).toMatchObject({
+      forward_to: "http://localhost:4000/hook",
+      event_types: ["subscription_created", "invoice_generated", "subscripton_changed"],
+    });
+    expect(records[4]).toMatchObject({ skipped_events: 1 });
+  });
+
+  it("refuses an --events flag that names no event type, before connecting", async () => {
+    env.set("CHARGEBEE_SITE", "acme-test");
+    env.set("CHARGEBEE_API_KEY", "test_xxx");
+    installTunnelFakes();
+    FakeWebSocket.instances = [];
+    const { stderr, stdout, exitCode } = await runCli([
+      "listen", "--forward-to", "http://localhost:4000/hook", "--events", " , ",
+    ]);
+    expect(exitCode).toBe(1);
+    expect(stderr).toContain("--events must name at least one event type.");
+    expect(`${stderr}\n${stdout}`).not.toContain("Ready!");
+    expect(FakeWebSocket.instances).toHaveLength(0);
+  });
+
   it("does not connect when --forward-to is omitted", async () => {
     env.set("CHARGEBEE_SITE", "acme-test");
     env.set("CHARGEBEE_API_KEY", "test_xxx");

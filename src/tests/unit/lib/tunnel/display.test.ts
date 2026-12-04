@@ -7,6 +7,7 @@ import {
   ready,
   sanitizeEventType,
   startProgress,
+  stopped,
   stopProgress,
   warn,
 } from "../../../../lib/tunnel/display.js";
@@ -25,6 +26,34 @@ describe("listen display", () => {
       expect(log.mock.calls[0]?.[0]).toBe(
         "> Ready! Forwarding events to http://localhost:3000/webhook (^C to quit)",
       );
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it("names the selected event types on the ready line", () => {
+    const log = spyOn(console, "log").mockImplementation(() => {});
+    try {
+      ready("http://localhost:3000/webhook", ["subscription_created", "invoice_\u001b[31mgenerated"]);
+      expect(log.mock.calls[0]?.[0]).toBe(
+        "> Ready! Forwarding subscription_created, invoice_[31mgenerated to http://localhost:3000/webhook (^C to quit)",
+      );
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it("reports skipped events on stop only when --events skipped some", () => {
+    const log = spyOn(console, "log").mockImplementation(() => {});
+    try {
+      stopped();
+      stopped(0);
+      stopped(1);
+      stopped(3);
+      expect(log.mock.calls.map((c) => c[0])).toEqual([
+        "> Skipped 1 event not selected by --events",
+        "> Skipped 3 events not selected by --events",
+      ]);
     } finally {
       log.mockRestore();
     }
