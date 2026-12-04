@@ -54,6 +54,22 @@ export function stopProgress(): void {
   progressMessage = "";
 }
 
+/**
+ * Call on Ctrl+C. The terminal echoes `^C` at the cursor without a newline, so
+ * whatever listen prints next (the skip summary, a shutdown message) would land
+ * on that line. A running progress line is cleared instead, `^C` with it.
+ * JSON mode writes nothing: its streams carry one JSON record per line.
+ */
+export function interrupted(): void {
+  if (progressInteractive) {
+    stopProgress();
+    return;
+  }
+  if (isJsonMode()) return;
+  if (process.stderr.isTTY) process.stderr.write("\n");
+  else if (process.stdout.isTTY) process.stdout.write("\n");
+}
+
 function timestamp(): string {
   return new Date().toISOString().replace("T", " ").slice(0, 19);
 }

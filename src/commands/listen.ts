@@ -179,7 +179,9 @@ export function registerListenCommand(program: Command): void {
         // First signal: publish `disable` and close gracefully, but force an exit
         // after shutdownDeadlineMs so an unreachable peer can't hang the process.
         // A second signal during that window means "stop waiting" — exit now.
-        const onShutdownSignal = AsyncResource.bind(() => {
+        const onShutdownSignal = AsyncResource.bind((signal?: NodeJS.Signals) => {
+          // Only Ctrl+C echoes `^C`; SIGTERM and SIGHUP (terminal gone) print nothing extra.
+          if (signal === "SIGINT") display.interrupted();
           if (shuttingDown) {
             if (deadlineTimer) clearTimeout(deadlineTimer);
             forceExit(130);

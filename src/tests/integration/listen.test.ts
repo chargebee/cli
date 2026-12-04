@@ -186,6 +186,60 @@ describe("chargebee listen", () => {
     expect(records[4]).toMatchObject({ skipped_events: 1 });
   });
 
+  describe("after Ctrl+C in a terminal", () => {
+    /**
+     * Run listen with stderr on a terminal, skip one event, then stop with `signal`.
+     * `stdout` is runCli's (trimmed) capture; `rawStderr` is every stderr write, untrimmed.
+     */
+    async function stopWith(signal: NodeJS.Signals, args: string[] = []): Promise<{ stdout: string; rawStderr: string }> {
+      env.set("CHARGEBEE_SITE", "acme-test");
+      env.set("CHARGEBEE_API_KEY", "test_xxx");
+      __setAppsyncTableForTest({
+        ".chargebee.com": { us: { dnsPrefix: "testapiid", region: "us-east-2" } },
+      });
+      installTunnelFakes();
+      installFakeClient({ constructions: [] });
+      const restoreTty = setStderrIsTTY(true);
+      try {
+        const pending = runCli(["listen", "--forward-to", "http://localhost:4000/hook", "--events", "customer_created", ...args]);
+        // runCli has installed its capturing writer and trims what it returns, so record the raw writes too.
+        let rawStderr = "";
+        const capture = process.stderr.write;
+        process.stderr.write = ((chunk: unknown, ...rest: unknown[]) => {
+          rawStderr += String(chunk);
+          return (capture as (...a: unknown[]) => boolean).call(process.stderr, chunk, ...rest);
+        }) as typeof process.stderr.write;
+        const ws = await handshakeFakeAppSync();
+        ws.emit({ type: "data", event: JSON.stringify({ event_type: "customer_deleted" }) });
+        process.emit(signal, signal);
+        const { exitCode, stdout } = await pending;
+        expect(exitCode).toBe(0);
+        return { stdout, rawStderr };
+      } finally {
+        restoreTty();
+      }
+    }
+
+    it("starts the shutdown output on a fresh line, after the terminal's ^C", async () => {
+      const { stdout, rawStderr } = await stopWith("SIGINT");
+      expect(rawStderr.endsWith("\x1B[2K\n")).toBe(true);
+      expect(stdout.endsWith("> Skipped 1 event not selected by --events")).toBe(true);
+    });
+
+    it("adds no newline for SIGTERM, which echoes nothing", async () => {
+      const { stdout, rawStderr } = await stopWith("SIGTERM");
+      expect(rawStderr.endsWith("\x1B[2K")).toBe(true);
+      expect(stdout.endsWith("> Skipped 1 event not selected by --events")).toBe(true);
+    });
+
+    it("keeps --json streams to one JSON record per line", async () => {
+      const { stdout, rawStderr } = await stopWith("SIGINT", ["--json"]);
+      expect(rawStderr).toBe("");
+      const records = stdout.split("\n").map((line) => JSON.parse(line));
+      expect(records.at(-1)).toMatchObject({ type: "stopped", skipped_events: 1 });
+    });
+  });
+
   it("refuses an --events flag that names no event type, before connecting", async () => {
     env.set("CHARGEBEE_SITE", "acme-test");
     env.set("CHARGEBEE_API_KEY", "test_xxx");
