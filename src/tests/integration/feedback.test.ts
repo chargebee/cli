@@ -7,7 +7,11 @@ import { join } from "node:path";
 import { registerFeedbackCommand } from "../../commands/feedback.js";
 import { writeConfig } from "../../lib/config/store.js";
 import { CLI_FEEDBACK_URL } from "../../lib/feedback/endpoint.js";
-import { runCli, setStdoutIsTTY } from "../../lib/test-support/_helpers.js";
+import { ONE_LINE_HINT } from "../../lib/feedback/input.js";
+import { __resetPromptsForTest, __setPromptsForTest } from "../../lib/prompts.js";
+import { __setStdinSource } from "../../lib/stdin.js";
+import { takeFeedbackInput } from "../../lib/telemetry/feedback-input.js";
+import { runCli, setStdinIsTTY, setStdoutIsTTY } from "../../lib/test-support/_helpers.js";
 
 describe("feedback", () => {
   const prevConfig = process.env.CHARGEBEE_CONFIG_DIR;
@@ -25,6 +29,7 @@ describe("feedback", () => {
     delete process.env.CHARGEBEE_API_KEY;
     restoreStdout = setStdoutIsTTY(false);
     posted = [];
+    takeFeedbackInput();
     globalThis.fetch = (async (url: string | URL, init?: RequestInit) => {
       posted.push({ url: String(url), init });
       return new Response(JSON.stringify({ receipt: { id: "receipt-1", status: "accepted" } }), {
@@ -160,5 +165,234 @@ describe("feedback", () => {
     expect(exitCode).not.toBe(0);
     expect(stderr).toContain("Could not send feedback");
     expect(stderr).not.toContain("forms.gle");
+  });
+
+  function postedBody(): Record<string, unknown> {
+    expect(posted).toHaveLength(1);
+    return JSON.parse(String(posted[0].init?.body));
+  }
+
+  it("missing-message help shows the prompt, stdin and single-quote forms, not double quotes", async () => {
+    const { stderr } = await runCli(["feedback"]);
+    expect(stderr).toContain("chargebee feedback - < note.txt");
+    expect(stderr).toContain("chargebee feedback 'what happened'");
+    expect(stderr).not.toContain('chargebee feedback "');
+  });
+
+  it("help explains what the shell does to double quotes", async () => {
+    const { stdout } = await runCli(["feedback", "--help"]);
+    expect(stdout).toContain("chargebee feedback - < note.txt");
+    expect(stdout).toContain("<<'EOF'");
+    expect(stdout).toContain('Inside "double quotes" your shell runs `backticks`');
+    expect(stdout).not.toContain('chargebee feedback "');
+  });
+
+  it("refuses to prompt in --json mode", async () => {
+    const restoreStdin = setStdinIsTTY(true);
+    const restoreOut = setStdoutIsTTY(true);
+    try {
+      const { exitCode, stderr } = await runCli(["feedback", "--json"]);
+      expect(exitCode).not.toBe(0);
+      expect(JSON.parse(stderr).error.message).toContain("A feedback message is required");
+      expect(posted).toHaveLength(0);
+    } finally {
+      restoreOut();
+      restoreStdin();
+    }
+  });
+
+  describe("from stdin (-)", () => {
+    afterEach(() => __setStdinSource(null));
+
+    function stdin(text: string): void {
+      __setStdinSource(async function* () {
+        yield text;
+      });
+    }
+
+    it("sends stdin text exactly, backticks and $ included", async () => {
+      const message = "when using the `listen` command, I get `Error: x`; costs $10 $(not run)";
+      stdin(`\n${message}\n`);
+      const { exitCode } = await runCli(["feedback", "-", "--email", "dev@example.com"]);
+      expect(exitCode).toBe(0);
+      const body = postedBody();
+      expect(body.comments).toBe(message);
+      expect(body.email).toBe("dev@example.com");
+      expect(takeFeedbackInput()).toEqual({ input: "stdin", warned: false });
+    });
+
+    it("errors on empty stdin and sends nothing", async () => {
+      stdin("  \n");
+      const { exitCode, stderr } = await runCli(["feedback", "-"]);
+      expect(exitCode).not.toBe(0);
+      expect(stderr).toContain("No feedback message on stdin");
+      expect(posted).toHaveLength(0);
+    });
+
+    it("applies the 4000-character cap", async () => {
+      stdin("x".repeat(4001));
+      const { exitCode, stderr } = await runCli(["feedback", "-"]);
+      expect(exitCode).not.toBe(0);
+      expect(stderr).toContain("4000");
+      expect(posted).toHaveLength(0);
+    });
+  });
+
+  describe("shell-substitution warning (argument form)", () => {
+    const mangled = "when using the  command, I get ; there's also no option";
+
+    it("warns on stderr and still sends without a terminal", async () => {
+      const { exitCode, stderr } = await runCli(["feedback", mangled]);
+      expect(exitCode).toBe(0);
+      expect(stderr).toContain("your shell may have changed this feedback message");
+      expect(stderr).toContain("chargebee feedback -");
+      expect(postedBody().comments).toBe(mangled);
+      expect(takeFeedbackInput()).toEqual({ input: "arg", warned: true });
+    });
+
+    it("does not warn on ordinary text", async () => {
+      const { stderr } = await runCli(["feedback", "It broke.  Then it worked; odd."]);
+      expect(stderr).not.toContain("shell may have changed");
+      expect(takeFeedbackInput()).toEqual({ input: "arg", warned: false });
+    });
+
+    describe("in a terminal", () => {
+      let restore: Array<() => void> = [];
+      let confirms: Array<Record<string, unknown>>;
+      let cancels: string[];
+
+      beforeEach(() => {
+        restore = [setStdinIsTTY(true), setStdoutIsTTY(true)];
+        confirms = [];
+        cancels = [];
+      });
+
+      afterEach(() => {
+        __resetPromptsForTest();
+        for (const r of restore.reverse()) r();
+      });
+
+      function answer(value: boolean): void {
+        __setPromptsForTest({
+          confirm: async (opts: Record<string, unknown>) => {
+            confirms.push(opts);
+            return value;
+          },
+          cancel: (msg: string) => {
+            cancels.push(msg);
+          },
+        });
+      }
+
+      it("asks before sending and sends on yes", async () => {
+        answer(true);
+        const { exitCode, stderr } = await runCli(["feedback", mangled]);
+        expect(exitCode).toBe(0);
+        expect(confirms).toHaveLength(1);
+        expect(confirms[0].initialValue).toBe(false);
+        expect(stderr).toContain(mangled);
+        expect(postedBody().comments).toBe(mangled);
+      });
+
+      it("sends nothing on no and points at the prompt", async () => {
+        answer(false);
+        const { exitCode } = await runCli(["feedback", mangled]);
+        expect(exitCode).toBe(0);
+        expect(posted).toHaveLength(0);
+        expect(cancels[0]).toContain("Run `chargebee feedback` with no message");
+      });
+    });
+  });
+
+  describe("prompt (no message, in a terminal)", () => {
+    const cancelled = Symbol("cancelled");
+    let restore: Array<() => void> = [];
+    let asked: string[];
+    let cancels: string[];
+
+    beforeEach(() => {
+      restore = [setStdinIsTTY(true), setStdoutIsTTY(true)];
+      asked = [];
+      cancels = [];
+    });
+
+    afterEach(() => {
+      __resetPromptsForTest();
+      for (const r of restore.reverse()) r();
+    });
+
+    function answers(message: unknown, email: unknown = ""): void {
+      __setPromptsForTest({
+        text: async (opts: { message: string; validate: (v: string | undefined) => string | undefined }) => {
+          if (opts.message.startsWith("What happened?")) {
+            asked.push("message");
+            expect(opts.message).toContain(ONE_LINE_HINT);
+            expect(opts.validate("   ")).toContain("Enter a message");
+            expect(opts.validate("x".repeat(4001))).toContain("4000");
+            expect(opts.validate("ok")).toBeUndefined();
+            return message;
+          }
+          asked.push("email");
+          expect(opts.validate("nope")).toContain("email address");
+          expect(opts.validate("")).toBeUndefined();
+          expect(opts.validate("dev@example.com")).toBeUndefined();
+          return email;
+        },
+        isCancel: (v: unknown) => v === cancelled,
+        cancel: (msg: string) => {
+          cancels.push(msg);
+        },
+      });
+    }
+
+    it("sends the typed message and the optional email", async () => {
+      const typed = "ran `chargebee listen` and got $(failed): unable to verify the first certificate";
+      answers(`  ${typed}  `, "dev@example.com");
+      const { exitCode, stdout } = await runCli(["feedback"]);
+      expect(exitCode).toBe(0);
+      expect(asked).toEqual(["message", "email"]);
+      const body = postedBody();
+      expect(body.comments).toBe(typed);
+      expect(body.email).toBe("dev@example.com");
+      expect(stdout).toContain("We'll follow up at dev@example.com");
+      expect(takeFeedbackInput()).toEqual({ input: "prompt", warned: false });
+    });
+
+    it("leaves the email out when it is left blank", async () => {
+      answers("something broke", "");
+      await runCli(["feedback"]);
+      expect(postedBody().email).toBeUndefined();
+    });
+
+    it("does not ask for an email given with --email", async () => {
+      answers("something broke");
+      await runCli(["feedback", "--email", "dev@example.com"]);
+      expect(asked).toEqual(["message"]);
+      expect(postedBody().email).toBe("dev@example.com");
+    });
+
+    it("checks --email before asking for the message", async () => {
+      answers("something broke");
+      const { exitCode, stderr } = await runCli(["feedback", "--email", "nope"]);
+      expect(exitCode).not.toBe(0);
+      expect(stderr).toContain("--email must be an email address");
+      expect(asked).toEqual([]);
+    });
+
+    it("sends nothing when the message prompt is cancelled", async () => {
+      answers(cancelled);
+      const { exitCode } = await runCli(["feedback"]);
+      expect(exitCode).toBe(0);
+      expect(posted).toHaveLength(0);
+      expect(cancels).toEqual(["Feedback not sent."]);
+    });
+
+    it("sends nothing when the email prompt is cancelled", async () => {
+      answers("something broke", cancelled);
+      const { exitCode } = await runCli(["feedback"]);
+      expect(exitCode).toBe(0);
+      expect(posted).toHaveLength(0);
+      expect(cancels).toEqual(["Feedback not sent."]);
+    });
   });
 });

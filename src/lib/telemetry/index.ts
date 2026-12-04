@@ -20,6 +20,7 @@ import { buildMetadata, normalizeGeneratedResource } from "./metadata.js";
 import { recordTelemetryError, takeTelemetryError } from "./error.js";
 import { takeActiveSite } from "./active-site.js";
 import { wasInteractive } from "./interactive.js";
+import { takeFeedbackInput } from "./feedback-input.js";
 import { isTelemetryDisabled, maybeShowFirstRunNotice } from "./optout.js";
 import { getVisitorId } from "./identity.js";
 import { appendRecord, spoolStats } from "./spool.js";
@@ -59,6 +60,7 @@ export function __resetTelemetryRecorderForTest(): void {
   listenLifecycleEmitted = false;
   _version = "0.0.0";
   takeActiveSite();
+  takeFeedbackInput();
   if (exitHandler) {
     process.removeListener("exit", exitHandler);
     exitHandler = null;
@@ -277,6 +279,7 @@ function finalize(exitCode: number): void {
     const errorType = status === "error" ? takeTelemetryError() ?? "nonzero_exit" : undefined;
     const skipDuration = wasInteractive() || pending.command === "listen";
     const firstRun = pendingFirstRun();
+    const feedback = takeFeedbackInput();
 
     const metadata = buildMetadata({
       flagNames: pending.flagNames,
@@ -289,6 +292,8 @@ function finalize(exitCode: number): void {
       generatedResource: pending.generatedResource,
       installMethod: pending.installMethod,
       firstRun,
+      feedbackInput: feedback.input,
+      feedbackWarned: feedback.warned,
     });
 
     const record: SpoolRecord = {

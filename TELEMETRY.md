@@ -86,6 +86,8 @@ A telemetry request has the following structure:
 | `agent` | When detected | Supported agent runtime: `claude-code`, `cursor`, `codex` (sandboxed runs) or `gemini-cli`, detected from environment variables those tools set. |
 | `listen_phase` | `chargebee listen` | Tunnel lifecycle state: `established` (first connection), `reconnected` (connected again after a drop), `closed`, or `error` (a connection attempt failed, or the tunnel was refused and listen stopped). |
 | `first_run` | First recorded event only | Date (`YYYY-MM-DD`) the first-run notice was shown. |
+| `fb_input` | `chargebee feedback` | How the message was supplied: `arg`, `prompt` or `stdin`. The message itself is never collected. |
+| `fb_warn` | `chargebee feedback` | `true` when the message looked changed by the shell and the CLI warned about it. |
 
 ## What is Never Collected
 

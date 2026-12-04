@@ -19,6 +19,10 @@ export interface MetadataInput {
   installMethod?: string;
   /** Date (YYYY-MM-DD) the first-run notice was shown; set only on an install's first event. */
   firstRun?: string;
+  /** `feedback` only: how the message was supplied. Never the message itself. */
+  feedbackInput?: "arg" | "prompt" | "stdin";
+  /** `feedback` only: the message looked changed by the shell and the user was warned. */
+  feedbackWarned?: boolean;
 }
 
 const MAX_VALUE_LEN = 1024;
@@ -132,6 +136,8 @@ export function buildMetadata(input: MetadataInput): Record<string, string> {
   if (input.listenPhase) meta.listen_phase = input.listenPhase;
   if (input.installMethod) meta.im = input.installMethod;
   if (input.firstRun) meta.first_run = input.firstRun;
+  if (input.feedbackInput) meta.fb_input = input.feedbackInput;
+  if (input.feedbackWarned) meta.fb_warn = "true";
 
   const agent = detectAiAgent();
   if (agent) meta.agent = agent;
