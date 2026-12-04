@@ -22,7 +22,7 @@ import {
   __setTunnelTimingForTest,
   __setWebSocketForTest,
 } from "../../lib/tunnel/appsync.js";
-import { __setFetchForTest } from "../../lib/tunnel/forwarder.js";
+import { __setHandlerRequestForTest } from "../../lib/tunnel/forwarder.js";
 import { FakeWebSocket, waitUntil } from "../../lib/test-support/fake-websocket.js";
 import {
   clearCiEnv,
@@ -62,7 +62,7 @@ beforeEach(() => {
   FakeWebSocket.instances = [];
   __setWebSocketForTest(FakeWebSocket);
   __setTunnelTimingForTest({ backoffMs: 5, maxBackoffMs: 5, closeFlushMs: 0, idleTimeoutMs: 5000 });
-  __setFetchForTest(async () => new Response("ok", { status: 200 }));
+  __setHandlerRequestForTest(async () => new Response("ok", { status: 200 }));
 });
 
 afterEach(() => {
@@ -71,7 +71,7 @@ afterEach(() => {
   __setAppsyncTableForTest(null);
   __setWebSocketForTest(null);
   __setTunnelTimingForTest(null);
-  __setFetchForTest(null);
+  __setHandlerRequestForTest(null);
   uninstallFakeClient();
   __resetRuntimeState();
   restoreStderrTty?.();

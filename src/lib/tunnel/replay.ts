@@ -3,13 +3,13 @@ import { isIP } from "node:net";
 
 import {
   describeForwardFailure,
-  fetchLocalHandler,
   forwardHostname,
-  handlerRequestInit,
   isLoopbackHost,
   resolveForwardTarget,
+  sendToLocalHandler,
   setEventTypeHeader,
 } from "./forwarder.js";
+import type { LocalResponse } from "./local-request.js";
 
 /**
  * `chargebee event replay`: the CLI POSTs a past event to a handler on this
@@ -97,20 +97,17 @@ export function isLoopbackAddress(address: string): boolean {
  * Check the address the target will actually connect to. IP literals are
  * checked directly; `localhost` must resolve only to loopback addresses, so an
  * `/etc/hosts` entry can't redirect the payload off the machine. A
- * `*.localhost` name that the system resolver doesn't know (macOS, most Linux)
- * is accepted: Bun's fetch sends it to loopback by name. When it does resolve,
- * it must resolve to loopback like `localhost`.
+ * `*.localhost` name needs no check: the local request always connects it to
+ * loopback, whatever DNS says.
  * Returns an error message, or undefined when the target is local.
  */
 export async function checkLoopbackResolution(url: string): Promise<string | undefined> {
   const hostname = forwardHostname(url);
-  if (isIP(hostname)) return undefined;
+  if (isIP(hostname) || hostname.toLowerCase().endsWith(".localhost")) return undefined;
   let addresses: Array<{ address: string }>;
   try {
     addresses = await lookupImpl(hostname, { all: true, verbatim: true });
   } catch (err) {
-    const notFound = (err as { code?: unknown } | null)?.code === "ENOTFOUND";
-    if (notFound && hostname.toLowerCase().endsWith(".localhost")) return undefined;
     return `Could not resolve ${hostname}: ${err instanceof Error ? err.message : String(err)}`;
   }
   if (addresses.length === 0) return `Could not resolve ${hostname}.`;
@@ -144,15 +141,15 @@ export async function sendReplay(
   const headers = new Headers({ "Content-Type": "application/json" });
   setEventTypeHeader(headers, event.event_type);
   const started = performance.now();
-  let resp: Response;
+  let resp: LocalResponse;
   try {
-    resp = await fetchLocalHandler(
-      url,
-      handlerRequestInit(
-        { method: "POST", headers, body: JSON.stringify(event), signal: AbortSignal.timeout(timeoutMs) },
-        opts.skipVerify,
-      ),
-    );
+    resp = await sendToLocalHandler(url, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(event),
+      signal: AbortSignal.timeout(timeoutMs),
+      skipVerify: opts.skipVerify,
+    });
   } catch (err) {
     const timedOut = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
     throw new Error(
@@ -162,7 +159,6 @@ export async function sendReplay(
       { cause: err },
     );
   }
-  await resp.body?.cancel();
   const durationMs = Math.round(performance.now() - started);
   const location = resp.status >= 300 && resp.status < 400 ? resp.headers.get("location") : null;
   return { status: resp.status, durationMs, ...(location ? { location } : {}) };

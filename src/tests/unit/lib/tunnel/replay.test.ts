@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 
-import { __setFetchForTest } from "../../../../lib/tunnel/forwarder.js";
+import { __setHandlerRequestForTest } from "../../../../lib/tunnel/forwarder.js";
+import type { LocalRequestInit } from "../../../../lib/tunnel/local-request.js";
 import {
   __setLookupForTest,
   checkLoopbackResolution,
@@ -11,14 +12,14 @@ import {
   sendReplay,
 } from "../../../../lib/tunnel/replay.js";
 
-type Seen = { url: string; init: RequestInit; headers: Record<string, string>; body: string };
+type Seen = { url: string; init: LocalRequestInit; headers: Record<string, string>; body: string };
 
 const url = "http://127.0.0.1:3000/webhooks";
 
 /** Stand in for the local handler: record each request and answer with `respond`. */
-function stubHandler(respond: (init: RequestInit) => Response | Promise<Response>) {
+function stubHandler(respond: (init: LocalRequestInit) => Response | Promise<Response>) {
   const seen: Seen[] = [];
-  __setFetchForTest(async (input, init = {}) => {
+  __setHandlerRequestForTest(async (input, init) => {
     const headers: Record<string, string> = {};
     new Headers(init.headers).forEach((v, k) => { headers[k] = v; });
     seen.push({ url: String(input), init, headers, body: String(init.body ?? "") });
@@ -29,7 +30,7 @@ function stubHandler(respond: (init: RequestInit) => Response | Promise<Response
 
 afterEach(() => {
   __setLookupForTest(null);
-  __setFetchForTest(null);
+  __setHandlerRequestForTest(null);
 });
 
 describe("ReplayErrorCode", () => {
@@ -117,16 +118,11 @@ describe("checkLoopbackResolution", () => {
     expect(await checkLoopbackResolution("http://localhost/x")).toContain("Could not resolve localhost: ENOTFOUND");
   });
 
-  test("accepts a *.localhost name the system resolver doesn't know", async () => {
-    __setLookupForTest(async () => { throw Object.assign(new Error("getaddrinfo ENOTFOUND"), { code: "ENOTFOUND" }); });
+  test("a *.localhost name needs no lookup: the request always connects it to loopback", async () => {
+    let lookups = 0;
+    __setLookupForTest(async () => { lookups++; return [{ address: "10.1.2.3", family: 4 }]; });
     expect(await checkLoopbackResolution("https://app.localhost:8443/x")).toBeUndefined();
-    // Not found means "not found" only for *.localhost; plain localhost still has to resolve.
-    expect(await checkLoopbackResolution("http://localhost/x")).toContain("Could not resolve localhost");
-  });
-
-  test("a *.localhost name that does resolve must resolve to loopback", async () => {
-    __setLookupForTest(async () => [{ address: "10.1.2.3", family: 4 }]);
-    expect(await checkLoopbackResolution("https://app.localhost/x")).toContain("it resolves to 10.1.2.3");
+    expect(lookups).toBe(0);
   });
 });
 
@@ -161,16 +157,15 @@ describe("sendReplay", () => {
     const elsewhere = "http://127.0.0.1:4000/stolen";
     const seen = stubHandler(() => new Response(null, { status: 307, headers: { location: elsewhere } }));
     expect(await sendReplay(url, event)).toEqual({ status: 307, durationMs: expect.any(Number), location: elsewhere });
-    expect(seen[0]!.init.redirect).toBe("manual");
+    expect(seen).toHaveLength(1);
   });
 
   test("checks certificates unless --skip-verify is given", async () => {
     const seen = stubHandler(() => new Response("ok", { status: 200 }));
     await sendReplay("https://localhost:8443/x", event);
     await sendReplay("https://localhost:8443/x", event, { skipVerify: true });
-    expect((seen[0]!.init as BunFetchRequestInit).tls).toBeUndefined();
-    expect((seen[1]!.init as BunFetchRequestInit).tls).toEqual({ rejectUnauthorized: false });
-    expect(seen[1]!.init.redirect).toBe("manual");
+    expect(seen[0]!.init.skipVerify).toBeUndefined();
+    expect(seen[1]!.init.skipVerify).toBe(true);
   });
 
   test("explains an untrusted local certificate", async () => {

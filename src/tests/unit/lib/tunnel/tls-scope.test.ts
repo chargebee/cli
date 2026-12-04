@@ -1,9 +1,9 @@
 /**
  * Certificate checks may be turned off in exactly one place: the request to the
- * developer's local handler (`handlerRequestInit` in the forwarder, behind
- * `--skip-verify`). Every other connection the CLI makes (the Chargebee API,
- * the webhook tunnel, `update`, exports, docs, telemetry, feedback) must keep
- * full checks, so no other source file may contain a TLS-bypass setting.
+ * developer's local handler (`requestLocalHandler`, behind `--skip-verify`).
+ * Every other connection the CLI makes (the Chargebee API, the webhook tunnel,
+ * `update`, exports, docs, telemetry, feedback) must keep full checks, so no
+ * other source file may contain a TLS-bypass setting.
  */
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
@@ -12,7 +12,7 @@ import { join } from "node:path";
 const repoRoot = join(import.meta.dir, "../../../../..");
 
 /** The one file allowed to turn certificate checks off, for forwards only. */
-const ALLOWED = "src/lib/tunnel/forwarder.ts";
+const ALLOWED = "src/lib/tunnel/local-request.ts";
 
 /** Settings that turn off or weaken certificate verification. */
 const BYPASS = /rejectUnauthorized|NODE_TLS_REJECT_UNAUTHORIZED|checkServerIdentity/;
@@ -36,9 +36,9 @@ describe("TLS bypass scope", () => {
     expect(offenders).toEqual([]);
   });
 
-  test("the forwarder turns them off in one place only", () => {
+  test("the local request turns them off in one place only, and only for skipVerify", () => {
     const text = readFileSync(join(repoRoot, ALLOWED), "utf8");
     const lines = text.split("\n").filter((line) => BYPASS.test(line));
-    expect(lines).toEqual(["  if (skipVerify) request.tls = { rejectUnauthorized: false };"]);
+    expect(lines).toEqual(["    if (secure) options.rejectUnauthorized = !init.skipVerify;"]);
   });
 });
