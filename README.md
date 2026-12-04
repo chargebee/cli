@@ -289,11 +289,20 @@ chargebee docs
 
 ## Feedback
 
-Found a bug or have a feature request?
+Found a bug or have a feature request? Run `chargebee feedback` with no message and type it at the prompt (one line; Enter sends):
 
 ```bash
-chargebee feedback "what happened"
+chargebee feedback
 ```
+
+For multi-line output such as an error and its details, put it in a file or pipe it in. You can also pass a short message in single quotes:
+
+```bash
+chargebee feedback - < note.txt
+chargebee feedback 'list filters are hard to find' --email you@example.com
+```
+
+Avoid `"double quotes"` around a message that contains `` `backticks` ``, `$(...)` or `$VAR`: your shell runs or expands them before the CLI sees the text.
 
 ## Contributing
 
