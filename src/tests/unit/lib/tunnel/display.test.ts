@@ -4,6 +4,7 @@ import {
   error,
   event,
   eventFailed,
+  interrupted,
   ready,
   sanitizeEventType,
   startProgress,
@@ -11,7 +12,7 @@ import {
   stopProgress,
   warn,
 } from "../../../../lib/tunnel/display.js";
-import { setStderrIsTTY } from "../../../../lib/test-support/_helpers.js";
+import { setStderrIsTTY, setStdoutIsTTY } from "../../../../lib/test-support/_helpers.js";
 
 afterEach(() => {
   stopProgress();
@@ -145,6 +146,45 @@ describe("listen display", () => {
       if (descriptor) Object.defineProperty(process.stderr, "isTTY", descriptor);
       else delete (process.stderr as { isTTY?: boolean }).isTTY;
     }
+  });
+
+  describe("interrupted (Ctrl+C)", () => {
+    function capture(stderrTty: boolean, stdoutTty: boolean, act: () => void): { err: string[]; out: string[] } {
+      const restoreErr = setStderrIsTTY(stderrTty);
+      const restoreOut = setStdoutIsTTY(stdoutTty);
+      const err = spyOn(process.stderr, "write").mockImplementation((() => true) as never);
+      const out = spyOn(process.stdout, "write").mockImplementation((() => true) as never);
+      try {
+        act();
+        return { err: err.mock.calls.map((c) => String(c[0])), out: out.mock.calls.map((c) => String(c[0])) };
+      } finally {
+        err.mockRestore();
+        out.mockRestore();
+        restoreErr();
+        restoreOut();
+      }
+    }
+
+    it("ends the terminal's ^C line on stderr when stderr is a terminal", () => {
+      expect(capture(true, true, interrupted)).toEqual({ err: ["\n"], out: [] });
+    });
+
+    it("uses stdout when only stdout is a terminal", () => {
+      expect(capture(false, true, interrupted)).toEqual({ err: [], out: ["\n"] });
+    });
+
+    it("writes nothing when neither stream is a terminal", () => {
+      expect(capture(false, false, interrupted)).toEqual({ err: [], out: [] });
+    });
+
+    it("clears a running progress line instead of adding a blank line", () => {
+      const { err, out } = capture(true, true, () => {
+        startProgress();
+        interrupted();
+      });
+      expect(err).toEqual(["> Initiating webhook tunnel.  ", "\r\x1B[2K"]);
+      expect(out).toEqual([]);
+    });
   });
 
   describe("sanitizeEventType", () => {
