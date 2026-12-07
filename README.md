@@ -220,13 +220,29 @@ chargebee listen --forward-to https://app.localhost:8443/webhooks --skip-verify
 
 The standalone binary also trusts your operating system's certificate store, so a local CA you've already trusted (for example with `mkcert -install`) works without `--skip-verify`.
 
+If your handler checks the webhook's Basic auth (the username and password set on the endpoint in Chargebee), give the CLI the same credentials. With only a username, the CLI asks for the password:
+
+```bash
+chargebee listen --forward-to http://localhost:3000/webhooks --basic-auth dev
+```
+
+For scripts and containers, set `CHARGEBEE_WEBHOOK_BASIC_AUTH=username:password` instead.
+
+To add any other header, use `-H` (repeatable):
+
+```bash
+chargebee listen --forward-to http://localhost:3000/webhooks -H "X-Tenant: acme"
+```
+
+Forwards send `User-Agent: ChargeBee`, as Chargebee's deliveries do; `-H` can replace it.
+
 To send a past event (for example, one your handler failed on) to your local handler again:
 
 ```bash
 chargebee event replay event-id --forward-to http://localhost:3000/webhooks
 ```
 
-Replay works on test sites only and sends only to this machine (`localhost`, `*.localhost`, `127.0.0.1`, `::1`). It sends the event as `chargebee event retrieve` returns it now, so fields such as `webhook_status` show its current state. To deliver an event to a deployed endpoint, use **Resend** on the event page in Chargebee.
+Replay takes the same `--basic-auth`, `-H` and `--skip-verify` options. It works on test sites only and sends only to this machine (`localhost`, `*.localhost`, `127.0.0.1`, `::1`). It sends the event as `chargebee event retrieve` returns it now, so fields such as `webhook_status` show its current state. To deliver an event to a deployed endpoint, use **Resend** on the event page in Chargebee.
 
 ## Use with AI Agents
 

@@ -44,6 +44,7 @@ describe("ReplayErrorCode", () => {
       LIVE_SITE_REFUSED: "replay_live_site_refused",
       HANDLER_ERROR: "replay_handler_error",
       UNREACHABLE: "replay_unreachable",
+      INVALID_HEADERS: "replay_invalid_headers",
     });
   });
 });
@@ -55,6 +56,13 @@ describe("resolveReplayTarget", () => {
     expect(resolveReplayTarget("127.0.0.2:8080/hook")).toEqual({ url: "http://127.0.0.2:8080/hook" });
     expect(resolveReplayTarget("https://[::1]:8443/x")).toEqual({ url: "https://[::1]:8443/x" });
     expect(resolveReplayTarget("https://app.localhost:8443/x")).toEqual({ url: "https://app.localhost:8443/x" });
+  });
+
+  test("takes credentials out of the URL and keeps them for the request", () => {
+    expect(resolveReplayTarget("http://dev:p%40ss@localhost:3000/webhooks")).toEqual({
+      url: "http://localhost:3000/webhooks",
+      credentials: { username: "dev", password: "p@ss" },
+    });
   });
 
   test("passes through malformed-target errors", () => {
@@ -141,6 +149,15 @@ describe("sendReplay", () => {
     expect(JSON.parse(seen[0]!.body)).toEqual(event);
   });
 
+  test("sends the delivery User-Agent, then Basic auth and -H headers", async () => {
+    const seen = stubHandler(() => new Response("ok", { status: 200 }));
+    await sendReplay(url, event, { headers: new Headers({ Authorization: "Basic ZGV2OnB3", "X-Tenant": "t1" }) });
+    expect(seen[0]!.headers["user-agent"]).toBe("ChargeBee");
+    expect(seen[0]!.headers["authorization"]).toBe("Basic ZGV2OnB3");
+    expect(seen[0]!.headers["x-tenant"]).toBe("t1");
+    expect(seen[0]!.headers["content-type"]).toBe("application/json");
+  });
+
   test("asks only for the status, so a slow response body can't turn a 2xx into a timeout", async () => {
     const seen = stubHandler(() => new Response("ok", { status: 200 }));
     await sendReplay(url, event);
@@ -201,8 +218,8 @@ describe("describeHandlerStatus", () => {
 
   test.each([
     [404, "Your server on localhost:6000 is running, but nothing handles /event-replay. Check that the path in --forward-to matches your webhook route."],
-    [401, "Replay sends no credentials"],
-    [403, "Replay sends no credentials"],
+    [401, "pass the same credentials with --basic-auth"],
+    [403, "pass the same credentials with --basic-auth"],
     [405, "Your handler doesn't accept POST on /event-replay."],
     [413, "larger than your server's request-body limit"],
     [422, "Your handler rejected the event. Check your server's logs"],

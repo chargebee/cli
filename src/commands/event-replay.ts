@@ -9,6 +9,14 @@ import { recordTelemetryError } from "../lib/telemetry/error.js";
 import * as display from "../lib/tunnel/display.js";
 import { checkSkipVerify } from "../lib/tunnel/forwarder.js";
 import {
+  BASIC_AUTH_OPTION,
+  BASIC_AUTH_OPTION_HELP,
+  collectHeaderOption,
+  HEADER_OPTION,
+  HEADER_OPTION_HELP,
+  resolveHandlerHeaders,
+} from "../lib/tunnel/handler-headers.js";
+import {
   checkLoopbackResolution,
   describeHandlerStatus,
   ReplayErrorCode,
@@ -23,6 +31,7 @@ const EXAMPLES = [
   "  chargebee event replay ev_16BHbhF4s42tO2lK --forward-to http://localhost:3000/webhooks",
   "  chargebee event replay ev_16BHbhF4s42tO2lK -f https://app.localhost:8443/webhooks --skip-verify",
   "  chargebee event replay ev_16BHbhF4s42tO2lK -f 3000 --json",
+  "  chargebee event replay ev_16BHbhF4s42tO2lK -f 3000 --basic-auth dev",
   "",
   "\u001b[1mNOTES\u001b[0m",
   "  Available on test sites only. Sends only to this machine (localhost, *.localhost,",
@@ -52,8 +61,14 @@ export function registerEventReplayCommand(program: Command): void {
       "Local endpoint to send the event to (localhost, *.localhost, 127.0.0.1 or ::1)",
     )
     .option("--skip-verify", "Don't check the certificate of a local HTTPS endpoint")
+    .option(BASIC_AUTH_OPTION, BASIC_AUTH_OPTION_HELP)
+    .option(HEADER_OPTION, HEADER_OPTION_HELP, collectHeaderOption)
     .addHelpText("after", EXAMPLES)
-    .action(async (eventId: string, opts: { forwardTo: string; skipVerify?: boolean }, command: Command) => {
+    .action(async (
+      eventId: string,
+      opts: { forwardTo: string; skipVerify?: boolean; basicAuth?: string; header?: string[] },
+      command: Command,
+    ) => {
       assertResourceId(eventId, command);
 
       const target = resolveReplayTarget(opts.forwardTo);
@@ -73,6 +88,19 @@ export function registerEventReplayCommand(program: Command): void {
         // Replay targets are always local (checked above), so this only adds the notice.
         const skip = checkSkipVerify(url);
         diagnostic("error" in skip ? skip.error : "warning" in skip ? skip.warning : skip.notice);
+      }
+
+      let headers: Headers;
+      try {
+        headers = await resolveHandlerHeaders({
+          headers: opts.header,
+          basicAuth: opts.basicAuth,
+          urlCredentials: target.credentials,
+        });
+      } catch (err) {
+        recordTelemetryError(ReplayErrorCode.INVALID_HEADERS);
+        diagnostic(err instanceof Error ? err.message : String(err));
+        exitCommand(EXIT_CODES.ERROR, ReplayErrorCode.INVALID_HEADERS);
       }
 
       let site: string;
@@ -106,7 +134,7 @@ export function registerEventReplayCommand(program: Command): void {
 
       let response: ReplayResponse;
       try {
-        response = await sendReplay(url, event, { skipVerify: opts.skipVerify });
+        response = await sendReplay(url, event, { skipVerify: opts.skipVerify, headers });
       } catch (err) {
         recordTelemetryError(ReplayErrorCode.UNREACHABLE);
         diagnostic((err as Error).message);

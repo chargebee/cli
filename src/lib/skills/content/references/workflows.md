@@ -231,6 +231,16 @@ chargebee listen \
 
 `--skip-verify` works only for `localhost`, `*.localhost`, `127.x.x.x` or `::1` and only on the forwarded requests; any other host is refused. The standalone binary also trusts the OS certificate store, so a CA the OS already trusts needs neither flag; the npm build on Node doesn't. For other hosts, set `NODE_EXTRA_CA_CERTS` to the CA's PEM file. Never suggest `NODE_TLS_REJECT_UNAUTHORIZED=0`: it turns off checks for the Chargebee API too. Redirects from the handler are never followed.
 
+If the handler checks the webhook's Basic auth and rejects forwards with 401 or 403, pass the credentials the handler expects. Chargebee webhooks carry no signature, so Basic auth is what handlers check:
+
+```bash
+chargebee listen \
+  --forward-to localhost:3000/webhook \
+  --basic-auth <username>
+```
+
+With only a username, the CLI asks for the password; without a terminal it fails instead, so in scripts, containers and agent sessions set `CHARGEBEE_WEBHOOK_BASIC_AUTH=<username>:<password>` (ask the user for it; never invent one). Other headers go in `-H "Name: value"` (repeatable); `-H "Authorization: …"` is for other schemes and can't be combined with `--basic-auth`. `-H` can't set `Host`, `Content-Length` or connection headers. Forwards send `User-Agent: ChargeBee`, as real deliveries do.
+
 Replay a past event to the local handler, for example after fixing a handler that failed on it:
 
 ```bash
@@ -238,7 +248,7 @@ chargebee event list -d 'webhook_status[is]=failed' -d limit=5
 chargebee event replay <event-id> --forward-to localhost:3000/webhook
 ```
 
-`event replay` is available only for test sites and sends only to `localhost`, `*.localhost`, `127.0.0.1` or `::1`; there is no override. It takes `--skip-verify` for a local HTTPS handler. It exits non-zero when the handler returns a non-2xx status (exit 1) or can't be reached (exit 7). The body is the event's current state, not the exact original delivery. To deliver to a deployed endpoint, the user must use Resend on the event page.
+`event replay` is available only for test sites and sends only to `localhost`, `*.localhost`, `127.0.0.1` or `::1`; there is no override. It takes `--skip-verify` for a local HTTPS handler, and `--basic-auth` and `-H` as `listen` does. It exits non-zero when the handler returns a non-2xx status (exit 1) or can't be reached (exit 7). The body is the event's current state, not the exact original delivery. To deliver to a deployed endpoint, the user must use Resend on the event page.
 
 ## 9. AI Agent Setup
 
