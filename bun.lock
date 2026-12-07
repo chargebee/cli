@@ -8,7 +8,7 @@
         "@chargebee/code-sample-generator": "1.1.3",
         "@clack/prompts": "^1.8.1",
         "@types/bun": "1.4.5",
-        "chargebee": "^3.34.0",
+        "chargebee": "^3.38.0",
         "commander": "^15.0.0",
         "typescript": "^7.0.2",
       },
@@ -97,7 +97,7 @@
 
     "character-entities-legacy": ["character-entities-legacy@3.0.0", "", {}, "sha512-RpPp0asT/6ufRm//AJVwpViZbGM/MkjQFxJccQRHmISF/22NBtsHqAWmL+/pmkPWoIUJdWyeVleTl1wydHATVQ=="],
 
-    "chargebee": ["chargebee@3.37.0", "", { "dependencies": { "zod": "^4.3.6" }, "peerDependencies": { "@opentelemetry/api": "^1.9.0" }, "optionalPeers": ["@opentelemetry/api"] }, "sha512-Er/h1OgwtDkKHWUy79aFFntT1+az8SPz45Hb6czYhk2Cehqag/1v7yuzUoVEr6PvdCOhpTje3JwVwMub8oaBAw=="],
+    "chargebee": ["chargebee@3.38.0", "", { "dependencies": { "zod": "^4.3.6" }, "peerDependencies": { "@opentelemetry/api": "^1.9.0" }, "optionalPeers": ["@opentelemetry/api"] }, "sha512-ygOX9wJcXOO55XhQw1gAMu5AJsNetbYwfvS1wl6ad4Mc4GWSR5+o0f1epfNCEhNgz/do9JmxrRjsKsh1ilHrgA=="],
 
     "comma-separated-tokens": ["comma-separated-tokens@2.0.3", "", {}, "sha512-Fu4hJdvzeylCfQPp9SGWidpzrMs7tTrlu6Vb8XGaRGck8QSNZJJp538Wrb60Lax4fPwR64ViY468OIUTbRlGZg=="],
 

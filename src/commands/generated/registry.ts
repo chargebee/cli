@@ -19,6 +19,7 @@ import { registerCoupon } from "./coupon.js";
 import { registerCouponCode } from "./coupon_code.js";
 import { registerCouponSet } from "./coupon_set.js";
 import { registerCreditNote } from "./credit_note.js";
+import { registerCreditRate } from "./credit_rate.js";
 import { registerCreditUnit } from "./credit_unit.js";
 import { registerCurrency } from "./currency.js";
 import { registerCustomer } from "./customer.js";
@@ -40,6 +41,7 @@ import { registerGrantBlock } from "./grant_block.js";
 import { registerHostedPage } from "./hosted_page.js";
 import { registerInAppSubscription } from "./in_app_subscription.js";
 import { registerInvoice } from "./invoice.js";
+import { registerInvoiceRetryContext } from "./invoice_retry_context.js";
 import { registerItem } from "./item.js";
 import { registerItemEntitlement } from "./item_entitlement.js";
 import { registerItemFamily } from "./item_family.js";
@@ -64,6 +66,8 @@ import { registerPaymentVoucher } from "./payment_voucher.js";
 import { registerPersonalizedOffer } from "./personalized_offer.js";
 import { registerPlan } from "./plan.js";
 import { registerPortalSession } from "./portal_session.js";
+import { registerPreference } from "./preference.js";
+import { registerPreferenceDefinition } from "./preference_definition.js";
 import { registerPriceRamp } from "./price_ramp.js";
 import { registerPriceVariant } from "./price_variant.js";
 import { registerPricingPageSession } from "./pricing_page_session.js";
@@ -79,6 +83,7 @@ import { registerRetrySegment } from "./retry_segment.js";
 import { registerRule } from "./rule.js";
 import { registerSiteMigrationDetail } from "./site_migration_detail.js";
 import { registerSubscription } from "./subscription.js";
+import { registerSubscriptionCreditRate } from "./subscription_credit_rate.js";
 import { registerSubscriptionEntitlement } from "./subscription_entitlement.js";
 import { registerTimeMachine } from "./time_machine.js";
 import { registerTransaction } from "./transaction.js";
@@ -129,6 +134,8 @@ export function registerAll(rootCmd: Command): void {
   { const cmd = rootCmd.commands.find(c => c.name() === "coupon-set"); if (cmd) setCommandGroup(cmd, "resource"); }
   registerCreditNote(rootCmd);
   { const cmd = rootCmd.commands.find(c => c.name() === "credit-note"); if (cmd) setCommandGroup(cmd, "resource"); }
+  registerCreditRate(rootCmd);
+  { const cmd = rootCmd.commands.find(c => c.name() === "credit-rate"); if (cmd) setCommandGroup(cmd, "resource"); }
   registerCreditUnit(rootCmd);
   { const cmd = rootCmd.commands.find(c => c.name() === "credit-unit"); if (cmd) setCommandGroup(cmd, "resource"); }
   registerCurrency(rootCmd);
@@ -171,6 +178,8 @@ export function registerAll(rootCmd: Command): void {
   { const cmd = rootCmd.commands.find(c => c.name() === "in-app-subscription"); if (cmd) setCommandGroup(cmd, "resource"); }
   registerInvoice(rootCmd);
   { const cmd = rootCmd.commands.find(c => c.name() === "invoice"); if (cmd) setCommandGroup(cmd, "resource"); }
+  registerInvoiceRetryContext(rootCmd);
+  { const cmd = rootCmd.commands.find(c => c.name() === "invoice-retry-context"); if (cmd) setCommandGroup(cmd, "resource"); }
   registerItem(rootCmd);
   { const cmd = rootCmd.commands.find(c => c.name() === "item"); if (cmd) setCommandGroup(cmd, "resource"); }
   registerItemEntitlement(rootCmd);
@@ -219,6 +228,10 @@ export function registerAll(rootCmd: Command): void {
   { const cmd = rootCmd.commands.find(c => c.name() === "plan"); if (cmd) setCommandGroup(cmd, "resource"); }
   registerPortalSession(rootCmd);
   { const cmd = rootCmd.commands.find(c => c.name() === "portal-session"); if (cmd) setCommandGroup(cmd, "resource"); }
+  registerPreference(rootCmd);
+  { const cmd = rootCmd.commands.find(c => c.name() === "preference"); if (cmd) setCommandGroup(cmd, "resource"); }
+  registerPreferenceDefinition(rootCmd);
+  { const cmd = rootCmd.commands.find(c => c.name() === "preference-definition"); if (cmd) setCommandGroup(cmd, "resource"); }
   registerPriceRamp(rootCmd);
   { const cmd = rootCmd.commands.find(c => c.name() === "price-ramp"); if (cmd) setCommandGroup(cmd, "resource"); }
   registerPriceVariant(rootCmd);
@@ -249,6 +262,8 @@ export function registerAll(rootCmd: Command): void {
   { const cmd = rootCmd.commands.find(c => c.name() === "site-migration-detail"); if (cmd) setCommandGroup(cmd, "resource"); }
   registerSubscription(rootCmd);
   { const cmd = rootCmd.commands.find(c => c.name() === "subscription"); if (cmd) setCommandGroup(cmd, "resource"); }
+  registerSubscriptionCreditRate(rootCmd);
+  { const cmd = rootCmd.commands.find(c => c.name() === "subscription-credit-rate"); if (cmd) setCommandGroup(cmd, "resource"); }
   registerSubscriptionEntitlement(rootCmd);
   { const cmd = rootCmd.commands.find(c => c.name() === "subscription-entitlement"); if (cmd) setCommandGroup(cmd, "resource"); }
   registerTimeMachine(rootCmd);
