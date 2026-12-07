@@ -21,6 +21,14 @@ import * as display from "../lib/tunnel/display.js";
 import { EventTypeFilter, parseEventTypes, unknownEventTypesWarning } from "../lib/tunnel/event-filter.js";
 import { checkSkipVerify, resolveForwardTarget } from "../lib/tunnel/forwarder.js";
 import {
+  BASIC_AUTH_OPTION,
+  BASIC_AUTH_OPTION_HELP,
+  collectHeaderOption,
+  HEADER_OPTION,
+  HEADER_OPTION_HELP,
+  resolveHandlerHeaders,
+} from "../lib/tunnel/handler-headers.js";
+import {
   classifyNonSdkError,
   recordTelemetryError,
 } from "../lib/telemetry/error.js";
@@ -79,8 +87,16 @@ export function registerListenCommand(program: Command): void {
       "--skip-verify",
       "Don't check the certificate of a local HTTPS endpoint (localhost, *.localhost, 127.x.x.x, ::1)",
     )
+    .option(BASIC_AUTH_OPTION, BASIC_AUTH_OPTION_HELP)
+    .option(HEADER_OPTION, HEADER_OPTION_HELP, collectHeaderOption)
     .action(
-      async (opts: { forwardTo: string; events?: string[]; skipVerify?: boolean }) => {
+      async (opts: {
+        forwardTo: string;
+        events?: string[];
+        skipVerify?: boolean;
+        basicAuth?: string;
+        header?: string[];
+      }) => {
         const target = resolveForwardTarget(opts.forwardTo);
         if ("error" in target) {
           recordTelemetryError("listen_invalid_forward_to");
@@ -112,6 +128,19 @@ export function registerListenCommand(program: Command): void {
             display.warn(unknownEventTypesWarning(parsed.unknown));
           }
           eventFilter = new EventTypeFilter(parsed.eventTypes);
+        }
+
+        let handlerHeaders: Headers;
+        try {
+          handlerHeaders = await resolveHandlerHeaders({
+            headers: opts.header,
+            basicAuth: opts.basicAuth,
+            urlCredentials: target.credentials,
+          });
+        } catch (err) {
+          recordTelemetryError("listen_invalid_headers");
+          display.error(err instanceof Error ? err.message : String(err));
+          exitCommand(1);
         }
 
         let site: string;
@@ -225,6 +254,7 @@ export function registerListenCommand(program: Command): void {
           isDualMode,
           eventFilter,
           skipVerify: opts.skipVerify,
+          handlerHeaders,
           signal: ac.signal,
         });
 

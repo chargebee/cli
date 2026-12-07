@@ -293,6 +293,8 @@ chargebee auth status
 | `chargebee listen --forward-to <url>` | Forward test-site webhooks to a local URL. The URL is required. |
 | `chargebee listen --forward-to <url> --events <types>` | Forward only the listed event types (exact API v2 names, comma-separated, repeatable). |
 | `chargebee listen --forward-to https://<local> --skip-verify` | Forward to a local HTTPS server without checking its certificate. Local targets only (`localhost`, `*.localhost`, `127.x.x.x`, `::1`); other hosts are refused. |
+| `chargebee listen --forward-to <url> --basic-auth <user>` | Send the handler's Basic auth (asks for the password; or `CHARGEBEE_WEBHOOK_BASIC_AUTH=user:password`). Also on `event replay`. |
+| `chargebee listen --forward-to <url> -H "Name: value"` | Add a header to each forwarded request (repeatable). Also on `event replay`. |
 | `chargebee event replay <event-id> --forward-to <url>` | Send a past test-site event to a local handler (loopback and `*.localhost` URLs only; `--skip-verify` for local HTTPS). `--json` prints `event_id`, `event_type`, `url`, `status`, `duration_ms`. |
 | `chargebee resources` | List callable API resources. |
 | `chargebee skills add\|list\|update\|remove` | Manage installed agent skills. |

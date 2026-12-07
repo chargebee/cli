@@ -69,6 +69,30 @@ describe("forward", () => {
     expect(seen[0]?.headers["transfer-encoding"]).toBeUndefined();
   });
 
+  test("adds the delivery User-Agent, then the extra headers, which win over the rest", async () => {
+    const seen: Record<string, string>[] = [];
+    __setHandlerRequestForTest(async (_url, init) => {
+      const headers: Record<string, string> = {};
+      init.headers.forEach((v, k) => {
+        headers[k] = v;
+      });
+      seen.push(headers);
+      return new Response("", { status: 200 });
+    });
+
+    await forward("http://localhost:3000/webhook", msg);
+    expect(seen[0]?.["user-agent"]).toBe("ChargeBee");
+    expect(seen[0]?.["authorization"]).toBeUndefined();
+
+    await forward("http://localhost:3000/webhook", msg, {
+      headers: new Headers({ Authorization: "Basic ZGV2OnB3", "X-Custom": "mine", "User-Agent": "test-agent" }),
+    });
+    expect(seen[1]?.["authorization"]).toBe("Basic ZGV2OnB3");
+    expect(seen[1]?.["x-custom"]).toBe("mine");
+    expect(seen[1]?.["user-agent"]).toBe("test-agent");
+    expect(seen[1]?.["x-chargebee-event-type"]).toBe("subscription_created");
+  });
+
   test.each([
     { label: "connection code in message", error: new Error("fetch failed: ECONNREFUSED 127.0.0.1:3000") },
     { label: "Bun connection error", error: Object.assign(new Error("Unable to connect. Is the computer able to access the url?"), { code: "ECONNREFUSED" }) },
@@ -345,6 +369,28 @@ describe("resolveForwardTarget", () => {
       expect("warning" in result && result.warning).toContain("non-loopback host");
     },
   );
+
+  test("takes credentials out of the URL, so they're never printed", () => {
+    expect(resolveForwardTarget("https://dev:p%40ss@app.localhost:8443/webhooks")).toEqual({
+      url: "https://app.localhost:8443/webhooks",
+      credentials: { username: "dev", password: "p@ss" },
+    });
+  });
+
+  test("keeps the warning alongside credentials for a remote target", () => {
+    const result = resolveForwardTarget("https://dev:pw@staging.example.com/webhooks");
+    expect(result).toMatchObject({
+      url: "https://staging.example.com/webhooks",
+      credentials: { username: "dev", password: "pw" },
+    });
+    expect("warning" in result && result.warning).toContain("non-loopback host");
+  });
+
+  test("hides credentials when it echoes a rejected target", () => {
+    const result = resolveForwardTarget("ftp://dev:s3cret@example.com/x");
+    expect("error" in result && result.error).toContain('"ftp://***@example.com/x"');
+    expect(JSON.stringify(result)).not.toContain("s3cret");
+  });
 
   test.each([
     ["/webhook"],

@@ -56,6 +56,7 @@ beforeEach(() => {
   env.set("CHARGEBEE_SITE", undefined);
   env.set("CHARGEBEE_API_KEY", undefined);
   env.set("CHARGEBEE_HOST", undefined);
+  env.set("CHARGEBEE_WEBHOOK_BASIC_AUTH", undefined);
   restoreStderrTty = setStderrIsTTY(false);
   takeTelemetryError();
   __resetRuntimeState();
@@ -92,6 +93,42 @@ describe("chargebee event replay", () => {
     );
     expect(stdout).not.toContain("handler body");
     expect(stdout).not.toContain("sub_acme-test");
+  });
+
+  it("sends --basic-auth and -H headers to the handler", async () => {
+    testSite();
+    const h = stubHandler(200);
+    const { exitCode } = await runCli([
+      "event", "replay", "ev_123", "--forward-to", h.url, "--basic-auth", "dev:pw", "-H", "X-Tenant: t1",
+    ]);
+    expect(exitCode).toBe(0);
+    expect(h.seen[0]!.headers["authorization"]).toBe(`Basic ${Buffer.from("dev:pw").toString("base64")}`);
+    expect(h.seen[0]!.headers["x-tenant"]).toBe("t1");
+    expect(h.seen[0]!.headers["user-agent"]).toBe("ChargeBee");
+  });
+
+  it("takes credentials out of --forward-to and never prints them", async () => {
+    testSite();
+    const h = stubHandler(200);
+    const { stdout, stderr, exitCode } = await runCli([
+      "event", "replay", "ev_123", "--forward-to", "http://dev:s3cret@127.0.0.1:3000/webhooks", "--json",
+    ]);
+    expect(exitCode).toBe(0);
+    expect(h.seen[0]!.url).toBe(HANDLER_URL);
+    expect(h.seen[0]!.headers["authorization"]).toBe(`Basic ${Buffer.from("dev:s3cret").toString("base64")}`);
+    expect(JSON.parse(stdout).url).toBe(HANDLER_URL);
+    expect(`${stdout}\n${stderr}`).not.toContain("s3cret");
+  });
+
+  it("refuses an invalid -H before retrieving the event", async () => {
+    const constructions = testSite();
+    const h = stubHandler(200);
+    const { stderr, exitCode } = await runCli(["event", "replay", "ev_123", "--forward-to", h.url, "-H", "X-Token"]);
+    expect(exitCode).toBe(1);
+    expect(stderr).toContain('--header must be "Name: value"');
+    expect(constructions).toHaveLength(0);
+    expect(h.seen).toHaveLength(0);
+    expect(takeTelemetryError()).toBe(ReplayErrorCode.INVALID_HEADERS);
   });
 
   it("accepts a bare port as --forward-to", async () => {

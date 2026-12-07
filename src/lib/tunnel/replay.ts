@@ -9,6 +9,7 @@ import {
   sendToLocalHandler,
   setEventTypeHeader,
 } from "./forwarder.js";
+import { applyHandlerHeaders, BASIC_AUTH_ENV, type BasicCredentials } from "./handler-headers.js";
 import { isLocalhostName, type LocalResponse } from "./local-request.js";
 
 /**
@@ -29,6 +30,7 @@ export const ReplayErrorCode = {
   LIVE_SITE_REFUSED: "replay_live_site_refused",
   HANDLER_ERROR: "replay_handler_error",
   UNREACHABLE: "replay_unreachable",
+  INVALID_HEADERS: "replay_invalid_headers",
 } as const;
 
 export type ReplayErrorCode = (typeof ReplayErrorCode)[keyof typeof ReplayErrorCode];
@@ -57,14 +59,14 @@ export function __setLookupForTest(fn: LookupFn | null): void {
  */
 export function resolveReplayTarget(
   raw: string,
-): { url: string } | { error: string; code: ReplayErrorCode } {
+): { url: string; credentials?: BasicCredentials } | { error: string; code: ReplayErrorCode } {
   const target = resolveForwardTarget(raw);
   if ("error" in target) return { error: target.error, code: ReplayErrorCode.INVALID_FORWARD_TO };
   const hostname = forwardHostname(target.url);
   if (!isLoopbackHost(hostname)) {
     return { error: `Refusing to send to ${hostname}: ${LOOPBACK_ONLY}`, code: ReplayErrorCode.TARGET_REFUSED };
   }
-  return { url: target.url };
+  return target.credentials ? { url: target.url, credentials: target.credentials } : { url: target.url };
 }
 
 /** Expand an IPv6 address (optionally with a dotted IPv4 tail) into 8 groups. */
@@ -130,16 +132,18 @@ export interface ReplayResponse {
  * status. Like `forward()`, any HTTP status is a response, and a handler that
  * can't be reached (or doesn't answer in time) throws. Redirects are not
  * followed, so a handler can't bounce the payload elsewhere. The handler's
- * response body is discarded.
+ * response body is discarded. Headers are the ones `listen` sends: `User-Agent`,
+ * `X-Chargebee-Event-Type`, then `opts.headers` (Basic auth, `-H`).
  */
 export async function sendReplay(
   url: string,
   event: Record<string, unknown>,
-  opts: { timeoutMs?: number; skipVerify?: boolean } = {},
+  opts: { timeoutMs?: number; skipVerify?: boolean; headers?: Headers } = {},
 ): Promise<ReplayResponse> {
   const timeoutMs = opts.timeoutMs ?? REPLAY_TIMEOUT_MS;
   const headers = new Headers({ "Content-Type": "application/json" });
   setEventTypeHeader(headers, event.event_type);
+  applyHandlerHeaders(headers, opts.headers);
   const started = performance.now();
   let resp: LocalResponse;
   try {
@@ -181,7 +185,10 @@ export function describeHandlerStatus(url: string, status: number, location?: st
       : `Your handler asked for a redirect but gave no Location. Replay doesn't follow redirects; check the URL in --forward-to.`;
   }
   if (status === 401 || status === 403) {
-    return "Your handler rejected the request as unauthenticated. Replay sends no credentials; if your handler checks webhook Basic auth, allow requests from localhost while testing.";
+    return (
+      "Your handler rejected the request as unauthenticated. If it checks webhook Basic auth, pass the same " +
+      `credentials with --basic-auth <username> or ${BASIC_AUTH_ENV}; if you did, check that they match.`
+    );
   }
   if (status === 404) {
     return `Your server on ${host} is running, but nothing handles ${pathname}. Check that the path in --forward-to matches your webhook route.`;

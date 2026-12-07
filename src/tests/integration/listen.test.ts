@@ -91,6 +91,7 @@ beforeEach(() => {
   env.set("CHARGEBEE_API_KEY", undefined);
   env.set("CHARGEBEE_HOST", undefined);
   env.set("CHARGEBEE_REGION", undefined);
+  env.set("CHARGEBEE_WEBHOOK_BASIC_AUTH", undefined);
   restoreStderrTty = setStderrIsTTY(false);
   __resetRuntimeState();
 });
@@ -335,6 +336,79 @@ describe("chargebee listen", () => {
       const records = stdout.split("\n").map((line) => JSON.parse(line));
       expect(records.at(-1)).toMatchObject({ type: "stopped", skipped_events: 1 });
     });
+  });
+
+  it("sends Basic auth from --forward-to and -H headers, and never prints the password", async () => {
+    env.set("CHARGEBEE_SITE", "acme-test");
+    env.set("CHARGEBEE_API_KEY", "test_xxx");
+    __setAppsyncTableForTest({
+      ".chargebee.com": { us: { dnsPrefix: "testapiid", region: "us-east-2" } },
+    });
+    installTunnelFakes();
+    installFakeClient({ constructions: [] });
+    const seen: { url: string; headers: Headers }[] = [];
+    __setHandlerRequestForTest(async (url, init) => {
+      seen.push({ url, headers: init.headers });
+      return new Response("ok", { status: 200 });
+    });
+    const pending = runCli([
+      "listen", "--forward-to", "http://dev:s3cr%40t@localhost:4000/hook", "-H", "X-Tenant: t1", "--json",
+    ]);
+    const ws = await handshakeFakeAppSync();
+    ws.emit({ type: "data", event: JSON.stringify({ event_type: "customer_created" }) });
+    await waitUntil(() => seen.length === 1);
+    process.emit("SIGINT");
+    const result = await pending;
+
+    expect(result.exitCode).toBe(0);
+    expect(seen[0]!.url).toBe("http://localhost:4000/hook");
+    expect(seen[0]!.headers.get("authorization")).toBe(`Basic ${Buffer.from("dev:s3cr@t").toString("base64")}`);
+    expect(seen[0]!.headers.get("x-tenant")).toBe("t1");
+    expect(seen[0]!.headers.get("user-agent")).toBe("ChargeBee");
+    const records = result.stdout.trim().split("\n").map((line) => JSON.parse(line));
+    expect(records.find((r) => r.type === "ready")).toMatchObject({ forward_to: "http://localhost:4000/hook" });
+    expect(`${result.stdout}\n${result.stderr}`).not.toContain("s3cr");
+  });
+
+  it("sends Basic auth from CHARGEBEE_WEBHOOK_BASIC_AUTH", async () => {
+    env.set("CHARGEBEE_SITE", "acme-test");
+    env.set("CHARGEBEE_API_KEY", "test_xxx");
+    env.set("CHARGEBEE_WEBHOOK_BASIC_AUTH", "dev:pw");
+    __setAppsyncTableForTest({
+      ".chargebee.com": { us: { dnsPrefix: "testapiid", region: "us-east-2" } },
+    });
+    installTunnelFakes();
+    installFakeClient({ constructions: [] });
+    const seen: Headers[] = [];
+    __setHandlerRequestForTest(async (_url, init) => {
+      seen.push(init.headers);
+      return new Response("ok", { status: 200 });
+    });
+    const pending = runCli(["listen", "--forward-to", "http://localhost:4000/hook", "--json"]);
+    const ws = await handshakeFakeAppSync();
+    ws.emit({ type: "data", event: JSON.stringify({ event_type: "customer_created" }) });
+    await waitUntil(() => seen.length === 1);
+    process.emit("SIGINT");
+    expect((await pending).exitCode).toBe(0);
+    expect(seen[0]!.get("authorization")).toBe(`Basic ${Buffer.from("dev:pw").toString("base64")}`);
+  });
+
+  it.each([
+    [["-H", "Host: example.com"], "--header can't set Host"],
+    [["--basic-auth", "dev"], "there's no terminal to ask for it"],
+    [["--basic-auth", "dev:pw", "-H", "Authorization: Bearer t"], "can't be combined"],
+  ])("refuses %j before connecting", async (flags, message) => {
+    env.set("CHARGEBEE_SITE", "acme-test");
+    env.set("CHARGEBEE_API_KEY", "test_xxx");
+    installTunnelFakes();
+    FakeWebSocket.instances = [];
+    const { stderr, stdout, exitCode } = await runCli([
+      "listen", "--forward-to", "http://localhost:4000/hook", ...flags,
+    ]);
+    expect(exitCode).toBe(1);
+    expect(stderr).toContain(message);
+    expect(`${stderr}\n${stdout}`).not.toContain("Ready!");
+    expect(FakeWebSocket.instances).toHaveLength(0);
   });
 
   it("refuses an --events flag that names no event type, before connecting", async () => {

@@ -1,4 +1,5 @@
 import type { WebhookMsg, ProxyResponse } from "../protocol/types.js";
+import { applyHandlerHeaders, redactUrlCredentials, splitUrlCredentials, type BasicCredentials } from "./handler-headers.js";
 import { requestLocalHandler, type LocalRequestInit, type LocalResponse } from "./local-request.js";
 
 /**
@@ -25,7 +26,8 @@ export function sendToLocalHandler(url: string, init: LocalRequestInit): Promise
 }
 
 export type ForwardTargetResult =
-  | { url: string; warning?: string }
+  /** `url` never holds credentials: they're taken out into `credentials`. */
+  | { url: string; warning?: string; credentials?: BasicCredentials }
   | { error: string };
 
 /**
@@ -121,6 +123,8 @@ export interface ForwardOptions {
   signal?: AbortSignal;
   /** Don't check the target's certificate. Only valid for a local target; see `checkSkipVerify`. */
   skipVerify?: boolean;
+  /** Basic auth and `-H` headers from `resolveHandlerHeaders`; they replace headers of the same name. */
+  headers?: Headers;
 }
 
 const FORWARD_TO_EXAMPLE = "Example: --forward-to http://localhost:3000/webhook";
@@ -154,10 +158,12 @@ export function setEventTypeHeader(headers: Headers, eventType: unknown): void {
  * Anything else — a relative path, a bare non-loopback host, or an
  * unparsable/non-http(s) URL — is rejected rather than guessed at. A resolved
  * non-loopback target carries a `warning`, since webhook payloads may contain
- * customer data.
+ * customer data. Credentials in the URL (`https://user:pass@host/…`) come back
+ * separately, decoded, and are left out of `url` and of every message.
  */
 export function resolveForwardTarget(raw: string): ForwardTargetResult {
   const value = raw.trim();
+  const shown = redactUrlCredentials(raw);
   if (!value) {
     return { error: `--forward-to must not be empty.\n\n  ${FORWARD_TO_EXAMPLE}` };
   }
@@ -178,7 +184,7 @@ export function resolveForwardTarget(raw: string): ForwardTargetResult {
   } else {
     return {
       error:
-        `--forward-to "${raw}" is not a valid URL. Use a full http:// or https:// URL, or just a port.\n\n  ${FORWARD_TO_EXAMPLE}`,
+        `--forward-to "${shown}" is not a valid URL. Use a full http:// or https:// URL, or just a port.\n\n  ${FORWARD_TO_EXAMPLE}`,
     };
   }
 
@@ -186,11 +192,11 @@ export function resolveForwardTarget(raw: string): ForwardTargetResult {
   try {
     url = new URL(candidate);
   } catch {
-    return { error: `--forward-to "${raw}" is not a valid URL.\n\n  ${FORWARD_TO_EXAMPLE}` };
+    return { error: `--forward-to "${shown}" is not a valid URL.\n\n  ${FORWARD_TO_EXAMPLE}` };
   }
   if (url.protocol !== "http:" && url.protocol !== "https:") {
     return {
-      error: `--forward-to "${raw}" must use http:// or https://.\n\n  ${FORWARD_TO_EXAMPLE}`,
+      error: `--forward-to "${shown}" must use http:// or https://.\n\n  ${FORWARD_TO_EXAMPLE}`,
     };
   }
 
@@ -202,7 +208,9 @@ export function resolveForwardTarget(raw: string): ForwardTargetResult {
   if (url.protocol === "http:" && url.port === "443") {
     warnings.push(`--forward-to uses http:// on port 443, which usually expects https://.`);
   }
-  return warnings.length > 0 ? { url: candidate, warning: warnings.join("\n") } : { url: candidate };
+  const { url: printable, credentials } = splitUrlCredentials(candidate);
+  const target = credentials ? { url: printable, credentials } : { url: printable };
+  return warnings.length > 0 ? { ...target, warning: warnings.join("\n") } : target;
 }
 
 /** Shorthand targets get `https://` on the HTTPS port and `http://` everywhere else. */
@@ -217,7 +225,8 @@ function schemeForPort(port: string): "http" | "https" {
  * `X-Chargebee-Event-Type` is injected, when it matches the expected event-name
  * shape, so consumers can branch without parsing the body — an `event_type` the
  * relay didn't send in that shape is untrusted and the header is omitted rather
- * than passed through as a header value.
+ * than passed through as a header value. `User-Agent: ChargeBee` is added as in
+ * a real delivery, then `opts.headers` (Basic auth, `-H`), which win over the rest.
  * Default timeout is 8s. Redirects are never followed: a 3xx is returned as the
  * response, so an event can't be bounced to another host. Connection and
  * certificate failures are explained in plain words.
@@ -236,6 +245,7 @@ export async function forward(
     }
   }
   setEventTypeHeader(headers, msg.event_type);
+  applyHandlerHeaders(headers, opts.headers);
 
   const timeout = opts.signal ? undefined : AbortSignal.timeout(FORWARD_TIMEOUT_MS);
   const resp = await requestImpl(targetURL, {
