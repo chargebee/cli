@@ -446,6 +446,36 @@ export const docsOperationIds: Record<string, Record<string, { v1: string; v2: s
       "v2": "void_a_credit_note"
     }
   },
+  "credit-rate": {
+    "create-credit-rate": {
+      "v1": "",
+      "v2": "create_a_credit_rate"
+    },
+    "list-credit-rate-versions-for-metered-feature": {
+      "v1": "",
+      "v2": "list_credit_rate_versions"
+    },
+    "remove-credit-rate-override": {
+      "v1": "",
+      "v2": "remove_a_credit_rate_override"
+    },
+    "retrieve-credit-rate": {
+      "v1": "",
+      "v2": "retrieve_a_credit_rate"
+    },
+    "retrieve-credit-rate-override": {
+      "v1": "",
+      "v2": "retrieve_a_credit_rate_override"
+    },
+    "set-credit-rate-override": {
+      "v1": "",
+      "v2": "set_a_credit_rate_override"
+    },
+    "update-credit-rate": {
+      "v1": "",
+      "v2": "update_a_credit_rate"
+    }
+  },
   "credit-unit": {
     "archive": {
       "v1": "",
@@ -798,6 +828,14 @@ export const docsOperationIds: Record<string, Record<string, { v1: string; v2: s
     "differential-prices": {
       "v1": "",
       "v2": "export_differential_price"
+    },
+    "entitlements": {
+      "v1": "",
+      "v2": "export_entitlements"
+    },
+    "features": {
+      "v1": "",
+      "v2": "export_features"
     },
     "invoices": {
       "v1": "export_invoices",
@@ -1218,6 +1256,12 @@ export const docsOperationIds: Record<string, Record<string, { v1: string; v2: s
     "write-off": {
       "v1": "write_off_an_invoice",
       "v2": "write_off_an_invoice"
+    }
+  },
+  "invoice-retry-context": {
+    "list": {
+      "v1": "list_invoice_retry_contexts",
+      "v2": "list_invoice_retry_contexts"
     }
   },
   "item": {
@@ -1692,6 +1736,22 @@ export const docsOperationIds: Record<string, Record<string, { v1: string; v2: s
       "v2": "retrieve_a_portal_session"
     }
   },
+  "preference": {
+    "list": {
+      "v1": "",
+      "v2": "list_preferences"
+    },
+    "upsert": {
+      "v1": "",
+      "v2": "update_preferences"
+    }
+  },
+  "preference-definition": {
+    "list-definitions": {
+      "v1": "",
+      "v2": "list_preference_definitions"
+    }
+  },
   "price-ramp": {
     "create": {
       "v1": "",
@@ -1935,6 +1995,10 @@ export const docsOperationIds: Record<string, Record<string, { v1: string; v2: s
     }
   },
   "retry-segment": {
+    "list": {
+      "v1": "list_retry_segments",
+      "v2": "list_retry_segments"
+    },
     "retrieve": {
       "v1": "retrieve_a_retry_segment",
       "v2": "retrieve_a_retry_segment"
@@ -2100,6 +2164,12 @@ export const docsOperationIds: Record<string, Record<string, { v1: string; v2: s
     "update-for-items": {
       "v1": "",
       "v2": "update_subscription_for_items"
+    }
+  },
+  "subscription-credit-rate": {
+    "list-subscription-credit-rates-for-subscription": {
+      "v1": "",
+      "v2": "list_credit_rates_for_a_subscription"
     }
   },
   "subscription-entitlement": {

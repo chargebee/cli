@@ -188,6 +188,56 @@ export function registerExport(parent: Command): void {
     });
 
   cmd
+    .command("entitlements")
+    .argument("[json]", "'-' reads a JSON object from stdin.")
+    .description("Export entitlements")
+    .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
+    .option("-s, --code-sample <lang>", "Generate code sample (curl, python, nodejs, go, ruby, java, php, dotnet, list)")
+    .addOption(new Option("--pc-version <version>", "Product catalog version for the code sample (v1 or v2)").hideHelp())
+    .option("--wait", "Wait up to 15 minutes for the export to finish, then print it")
+    .option("--download-to <path>", "Download the finished export to a file or an existing directory (implies --wait)")
+    .option("--force", "Overwrite an existing file when downloading")
+    .addHelpText("after", "\n\u001b[1mWAIT AND DOWNLOAD\u001b[0m\n  Start, wait and download:   chargebee export entitlements --download-to entitlements.zip\n  Download into a directory:  chargebee export entitlements --download-to ./exports\n  Start and wait only:        chargebee export entitlements --wait\n  Resume after 15 minutes:    chargebee export retrieve <export-id> --download-to <file-or-dir>\n\n  Waiting stops after 15 minutes; the export keeps running and can be resumed.\n  A path without an extension gets the export's own (.zip). A directory must already exist;\n  the file is then named <operation>-<export-id>.zip.\n")
+    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs export entitlements\n")
+    .action(async (json: string | undefined, opts: { data?: string[]; codeSample?: string; pcVersion?: string; wait?: boolean; downloadTo?: string; force?: boolean }, command: Command) => {
+      const fromStdin = readJsonMarker(json, command);
+      const params = await loadOperationParams(opts.data ?? [], fromStdin, command, { method: "POST", jsonInput: false, opIdV2: "export_entitlements", opIdV1: "", pcVersionFlag: opts.pcVersion });
+      const job = prepareExportJob(opts, command, "entitlements");
+      if (opts.codeSample !== "list") await ensureCatalogAllowed("pc2", "export entitlements");
+      if (opts.codeSample) return handleCodeSample({ lang: opts.codeSample, opIdV2: "export_entitlements", opIdV1: "", method: "POST", uri: "/exports/entitlements", dataFlags: opts.data ?? [], params, pcVersionFlag: opts.pcVersion });
+      try {
+        const client = await getClient();
+        const result = await (client as any).export.entitlements(params);
+        await finishExport(result, job);
+      } catch (e) { handleSdkError(e); }
+    });
+
+  cmd
+    .command("features")
+    .argument("[json]", "'-' reads a JSON object from stdin.")
+    .description("Export features")
+    .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
+    .option("-s, --code-sample <lang>", "Generate code sample (curl, python, nodejs, go, ruby, java, php, dotnet, list)")
+    .addOption(new Option("--pc-version <version>", "Product catalog version for the code sample (v1 or v2)").hideHelp())
+    .option("--wait", "Wait up to 15 minutes for the export to finish, then print it")
+    .option("--download-to <path>", "Download the finished export to a file or an existing directory (implies --wait)")
+    .option("--force", "Overwrite an existing file when downloading")
+    .addHelpText("after", "\n\u001b[1mWAIT AND DOWNLOAD\u001b[0m\n  Start, wait and download:   chargebee export features --download-to features.zip\n  Download into a directory:  chargebee export features --download-to ./exports\n  Start and wait only:        chargebee export features --wait\n  Resume after 15 minutes:    chargebee export retrieve <export-id> --download-to <file-or-dir>\n\n  Waiting stops after 15 minutes; the export keeps running and can be resumed.\n  A path without an extension gets the export's own (.zip). A directory must already exist;\n  the file is then named <operation>-<export-id>.zip.\n")
+    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs export features\n")
+    .action(async (json: string | undefined, opts: { data?: string[]; codeSample?: string; pcVersion?: string; wait?: boolean; downloadTo?: string; force?: boolean }, command: Command) => {
+      const fromStdin = readJsonMarker(json, command);
+      const params = await loadOperationParams(opts.data ?? [], fromStdin, command, { method: "POST", jsonInput: false, opIdV2: "export_features", opIdV1: "", pcVersionFlag: opts.pcVersion });
+      const job = prepareExportJob(opts, command, "features");
+      if (opts.codeSample !== "list") await ensureCatalogAllowed("pc2", "export features");
+      if (opts.codeSample) return handleCodeSample({ lang: opts.codeSample, opIdV2: "export_features", opIdV1: "", method: "POST", uri: "/exports/features", dataFlags: opts.data ?? [], params, pcVersionFlag: opts.pcVersion });
+      try {
+        const client = await getClient();
+        const result = await (client as any).export.features(params);
+        await finishExport(result, job);
+      } catch (e) { handleSdkError(e); }
+    });
+
+  cmd
     .command("invoices")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Export invoices")

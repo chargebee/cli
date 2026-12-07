@@ -254,7 +254,7 @@ describe("export flag usage", () => {
   it("adds the flags to every export operation and to nothing else", () => {
     const program = buildProgram("test");
     const exportCommand = program.commands.find((c) => c.name() === "export");
-    expect(exportCommand?.commands.length).toBe(19);
+    expect(exportCommand?.commands.length).toBe(21);
     for (const resource of program.commands) {
       for (const operation of resource.commands) {
         const longs = operation.options.map((o) => o.long);
