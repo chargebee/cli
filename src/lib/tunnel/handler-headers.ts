@@ -80,16 +80,17 @@ export function parseHeaderOption(raw: string): { name: string; value: string } 
     throw new Error(`--header must be "Name: value", e.g. --header "X-Api-Token: abc".`);
   }
   const name = raw.slice(0, colon).trim();
-  const value = raw.slice(colon + 1).trim();
   if (!HEADER_NAME_RE.test(name)) {
     throw new Error(`--header: ${JSON.stringify(name)} isn't a valid header name.`);
   }
   if (MANAGED_HEADERS.has(name.toLowerCase())) {
     throw new Error(`--header can't set ${name}: the CLI sets it for each request.`);
   }
-  if (/[\r\n\0]/.test(value)) {
-    throw new Error(`--header: the value of ${name} can't contain line breaks.`);
+  // Checked on the raw text: trim() would quietly drop a leading or trailing CR/LF.
+  if (/[\r\n\0]/.test(raw)) {
+    throw new Error(`--header ${name} can't contain line breaks.`);
   }
+  const value = raw.slice(colon + 1).trim();
   try {
     new Headers([[name, value]]);
   } catch {

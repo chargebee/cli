@@ -91,6 +91,9 @@ describe("parseHeaderOption", () => {
     ["X-Token: a\r\nX-Evil: 1", "can't contain line breaks"],
     ["X-Token: a\nb", "can't contain line breaks"],
     ["X-Token: a\0b", "can't contain line breaks"],
+    ["X-Token: secret\r\n", "can't contain line breaks"],
+    ["X-Token: \nsecret", "can't contain line breaks"],
+    ["\nX-Token: secret", "can't contain line breaks"],
     ["X-Token: ✓", "isn't a valid header value"],
   ])("rejects %j", (raw, message) => {
     expect(() => parseHeaderOption(raw)).toThrow(message);
