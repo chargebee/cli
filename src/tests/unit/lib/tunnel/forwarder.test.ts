@@ -9,6 +9,7 @@ import {
   isLoopbackHost,
   resolveForwardTarget,
 } from "../../../../lib/tunnel/forwarder.js";
+import { resolveHandlerHeaders } from "../../../../lib/tunnel/handler-headers.js";
 import type { LocalRequestInit } from "../../../../lib/tunnel/local-request.js";
 
 function tlsError(code: string, message: string): Error {
@@ -91,6 +92,20 @@ describe("forward", () => {
     expect(seen[1]?.["x-custom"]).toBe("mine");
     expect(seen[1]?.["user-agent"]).toBe("test-agent");
     expect(seen[1]?.["x-chargebee-event-type"]).toBe("subscription_created");
+  });
+
+  test("credentials in --forward-to reach the handler as one Authorization header, not in the URL", async () => {
+    const seen: { url: string; headers: Headers }[] = [];
+    __setHandlerRequestForTest(async (url, init) => {
+      seen.push({ url, headers: init.headers });
+      return new Response("", { status: 200 });
+    });
+    const target = resolveForwardTarget("http://dev:p%40ss@localhost:3000/hook");
+    if ("error" in target) throw new Error(target.error);
+    const headers = await resolveHandlerHeaders({ urlCredentials: target.credentials, env: {} });
+    await forward(target.url, msg, { headers });
+    expect(seen[0]?.url).toBe("http://localhost:3000/hook");
+    expect(seen[0]?.headers.get("authorization")).toBe(`Basic ${Buffer.from("dev:p@ss").toString("base64")}`);
   });
 
   test.each([

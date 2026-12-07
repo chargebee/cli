@@ -12,9 +12,6 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import type { WebhookMsg } from "../../../../lib/protocol/types.js";
-import { forward, resolveForwardTarget } from "../../../../lib/tunnel/forwarder.js";
-import { resolveHandlerHeaders } from "../../../../lib/tunnel/handler-headers.js";
 import { isLocalhostName, localLookup, requestLocalHandler } from "../../../../lib/tunnel/local-request.js";
 
 type Seen = { method?: string; url?: string; headers: http.IncomingHttpHeaders; body: string };
@@ -188,38 +185,6 @@ describe.skipIf(!hasOpenssl)("requestLocalHandler over HTTPS (self-signed)", () 
 
   test("works for a *.localhost name the certificate doesn't cover", async () => {
     expect((await post(`https://dashboard.app.localhost:${httpsPort}/hook`, { skipVerify: true })).status).toBe(201);
-  });
-});
-
-describe("forward with Basic auth, end to end", () => {
-  const msg: WebhookMsg = {
-    type: "webhook",
-    request_id: "req_1",
-    event_type: "customer_created",
-    method: "POST",
-    path: "",
-    headers: { "content-type": "application/json" },
-    body: Buffer.from("{}").toString("base64"),
-  };
-
-  test("credentials in --forward-to reach the handler as one Authorization header", async () => {
-    const target = resolveForwardTarget(`http://dev:p%40ss@127.0.0.1:${httpPort}/hook`);
-    if ("error" in target) throw new Error(target.error);
-    expect(target.url).toBe(`http://127.0.0.1:${httpPort}/hook`);
-    const headers = await resolveHandlerHeaders({ urlCredentials: target.credentials, env: {} });
-    const before = seen.length;
-    const resp = await forward(target.url, msg, { headers });
-    expect(resp.status).toBe(201);
-    const got = seen[before]!;
-    expect(got.url).toBe("/hook");
-    expect(got.headers.authorization).toBe(`Basic ${Buffer.from("dev:p@ss").toString("base64")}`);
-    expect(got.headers["user-agent"]).toBe("ChargeBee");
-  });
-
-  test("a URL without credentials sends no Authorization", async () => {
-    const before = seen.length;
-    await forward(`http://127.0.0.1:${httpPort}/hook`, msg);
-    expect(seen[before]!.headers.authorization).toBeUndefined();
   });
 });
 

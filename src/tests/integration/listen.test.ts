@@ -28,6 +28,8 @@ import {
   installFakeClient,
   runCli,
   setStderrIsTTY,
+  setStdinIsTTY,
+  setStdoutIsTTY,
   uninstallFakeClient,
   type ClientConstruction,
 } from "../../lib/test-support/_helpers.js";
@@ -83,6 +85,8 @@ class HeldCloseWebSocket extends FakeWebSocket {
 
 let configDir: string;
 let restoreStderrTty: (() => void) | undefined;
+let restoreStdinTty: (() => void) | undefined;
+let restoreStdoutTty: (() => void) | undefined;
 
 beforeEach(() => {
   configDir = mkdtempSync(join(tmpdir(), "cb-listen-"));
@@ -93,6 +97,9 @@ beforeEach(() => {
   env.set("CHARGEBEE_REGION", undefined);
   env.set("CHARGEBEE_WEBHOOK_BASIC_AUTH", undefined);
   restoreStderrTty = setStderrIsTTY(false);
+  // No password prompt (`--basic-auth <user>`) may open, even when the suite runs in a terminal.
+  restoreStdinTty = setStdinIsTTY(false);
+  restoreStdoutTty = setStdoutIsTTY(false);
   __resetRuntimeState();
 });
 
@@ -100,6 +107,10 @@ afterEach(() => {
   env.restore();
   restoreStderrTty?.();
   restoreStderrTty = undefined;
+  restoreStdinTty?.();
+  restoreStdinTty = undefined;
+  restoreStdoutTty?.();
+  restoreStdoutTty = undefined;
   __setAppsyncTableForTest(null);
   __setWebSocketForTest(null);
   __setTunnelTimingForTest(null);
