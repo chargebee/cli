@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.7](https://github.com/chargebee/cli/compare/v1.5.6...v1.5.7) (2026-12-08)
+
+
+### Bug Fixes
+
+* **listen:** send Basic auth and custom headers to the local handler ([a29f452](https://github.com/chargebee/cli/commit/a29f452ed05cd63605d0641fc744e4beb24735a9))
+
 ## [1.5.6](https://github.com/chargebee/cli/compare/v1.5.5...v1.5.6) (2026-12-04)
 
 
