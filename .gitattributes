@@ -1,0 +1,2 @@
+# Shell completion scripts are imported as text and must keep LF line endings.
+src/lib/completion/shells/* text eol=lf

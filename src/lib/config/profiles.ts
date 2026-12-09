@@ -1,3 +1,4 @@
+import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { diagnostic } from "../output.js";
 import type { Region } from "./region.js";
@@ -241,6 +242,32 @@ export async function loadProfile(name: string): Promise<ProfileData | null> {
     name,
     keychainUnavailableMessage(name, keychainEnabled() ? "missing" : "disabled"),
   );
+}
+
+/**
+ * Profile names on disk, sorted, from file names only. Never reads a profile
+ * file or the OS keychain, so shell completion can call it on every Tab press
+ * without a macOS Keychain prompt. Invalid names are skipped silently.
+ */
+export function listProfileNames(): string[] {
+  let files: string[];
+  try {
+    files = readdirSync(profilesDir());
+  } catch {
+    return [];
+  }
+  return files
+    .filter((file) => file.endsWith(".json"))
+    .map((file) => file.slice(0, -5))
+    .filter((name) => {
+      try {
+        assertValidProfileName(name);
+        return true;
+      } catch {
+        return false;
+      }
+    })
+    .sort();
 }
 
 /**

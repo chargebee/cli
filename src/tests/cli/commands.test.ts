@@ -13,6 +13,7 @@ const builtinScenarios: Record<string, string> = {
   docs: "live documentation", listen: "live customer event forwarding",
   skills: "isolated filesystem lifecycle", resources: "local discovery",
   telemetry: "isolated preference lifecycle", alias: "help; shell mutation covered by installer/source tests",
+  completion: "script output and Tab requests (completion.test.ts)",
   open: "invalid shortcut; browser launching intentionally excluded on runners",
   feedback: "help; submitting feedback intentionally excluded",
   update: "help; update mutation covered by source tests pending a release fixture",

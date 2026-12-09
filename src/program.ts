@@ -4,6 +4,7 @@ import { Command } from "commander";
 
 import { registerAliasCommand } from "./commands/alias.js";
 import { registerAuthCommand } from "./commands/auth.js";
+import { registerCompletionCommand } from "./commands/completion.js";
 import { registerDocsCommand } from "./commands/docs.js";
 import { registerEventReplayCommand } from "./commands/event-replay.js";
 import { registerFeedbackCommand } from "./commands/feedback.js";
@@ -60,6 +61,7 @@ export function buildProgram(version: string): Command {
   registerOpenCommand(program);
   registerFeedbackCommand(program);
   registerAliasCommand(program);
+  registerCompletionCommand(program);
   registerTelemetryCommand(program);
   registerUpdateCommand(program);
   registerResourcesCommand(program);

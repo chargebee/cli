@@ -24,6 +24,20 @@ const DEFAULT_OUT = resolve(ROOT, "THIRD_PARTY_NOTICES.txt");
 const GENERATOR_PACKAGE = "@chargebee/code-sample-generator";
 const GENERATOR_LICENSE_PATH = "licenses/code-sample-generator.txt";
 
+/**
+ * Third-party source copied into this repository rather than installed from
+ * npm, so the bundle graph does not see it. Each entry names the files, the
+ * upstream version and the license text kept under licenses/.
+ */
+export const VENDORED: ReadonlyArray<{ name: string; license: string; files: string; licensePath: string }> = [
+  {
+    name: "spf13/cobra@v1.10.2",
+    license: "Apache-2.0",
+    files: "src/lib/completion/shells/chargebee.{zsh,fish,ps1} (shell completion scripts, modified)",
+    licensePath: "licenses/cobra.txt",
+  },
+];
+
 interface PackageInfo {
   name: string;
   version: string;
@@ -135,6 +149,13 @@ function renderSection(pkg: PackageInfo): string {
   return `${heading}\n${divider}\n${body}\n`;
 }
 
+function renderVendoredSection(entry: (typeof VENDORED)[number]): string {
+  const heading = `${entry.name} (${entry.license}), vendored`;
+  const divider = "-".repeat(heading.length);
+  const text = readFileSync(resolve(ROOT, entry.licensePath), "utf-8").trim();
+  return `${heading}\n${divider}\nFiles: ${entry.files}\n\n${text}\n`;
+}
+
 async function generateNotices(): Promise<string> {
   const roots = await findBundledPackageRoots();
   const packages = [...roots].map(readPackageInfo).sort((a, b) => a.name.localeCompare(b.name));
@@ -151,7 +172,8 @@ async function generateNotices(): Promise<string> {
   ].join("\n");
 
   const sections = packages.map(renderSection).join("\n");
-  return `${header}\n\n${sections}`.trimEnd() + "\n";
+  const vendored = VENDORED.map(renderVendoredSection).join("\n");
+  return `${header}\n\n${sections}\n${vendored}`.trimEnd() + "\n";
 }
 
 export async function runNoticesCli(

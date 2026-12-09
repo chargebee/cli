@@ -43,6 +43,15 @@ describe("THIRD_PARTY_NOTICES.txt", () => {
     expect(result.status).toBe(0);
   });
 
+  test("lists vendored source with its license text and files that exist", () => {
+    const content = readFileSync(noticesPath, "utf8");
+    expect(content).toContain("spf13/cobra@v1.10.2 (Apache-2.0), vendored");
+    expect(content).toContain("Apache License\n                           Version 2.0, January 2004");
+    for (const shell of ["zsh", "fish", "ps1"]) {
+      expect(statSync(join(root, `src/lib/completion/shells/chargebee.${shell}`)).size).toBeGreaterThan(0);
+    }
+  });
+
   test("package.json files includes THIRD_PARTY_NOTICES.txt", () => {
     const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { files: string[] };
     expect(pkg.files).toContain("THIRD_PARTY_NOTICES.txt");

@@ -8,6 +8,7 @@ import { installFatalHandlers, runProgram } from "./lib/cli-errors.js";
 import { installTelemetry } from "./lib/telemetry/index.js";
 import { setClientIdentifier } from "./lib/api/sdk.js";
 import { cleanupStaleBinary, normalizeVersion } from "./lib/update/index.js";
+import { completionResponse, isCompletionRequest } from "./lib/completion/index.js";
 
 /**
  * Resolve the CLI version. Production builds (npm bundle / compiled binary)
@@ -33,14 +34,21 @@ function resolveVersion(): string {
 
 const VERSION = resolveVersion();
 
-// Identify this process in the SDK User-Agent (`chargebee-cli <version>`).
-setClientIdentifier(`chargebee-cli ${VERSION}`);
+if (isCompletionRequest(process.argv)) {
+  // A Tab press in a shell with completion installed. Answer and stop before
+  // anything with side effects: no telemetry event or first-run notice, no
+  // stale-binary cleanup, no network, no keychain.
+  process.stdout.write(completionResponse(() => buildProgram(VERSION), process.argv.slice(4)));
+} else {
+  // Identify this process in the SDK User-Agent (`chargebee-cli <version>`).
+  setClientIdentifier(`chargebee-cli ${VERSION}`);
 
-// A Windows self-update leaves the previous exe as `chargebee.exe.old`.
-cleanupStaleBinary();
+  // A Windows self-update leaves the previous exe as `chargebee.exe.old`.
+  cleanupStaleBinary();
 
-const program = buildProgram(VERSION);
-installTelemetry(program, VERSION);
+  const program = buildProgram(VERSION);
+  installTelemetry(program, VERSION);
 
-installFatalHandlers();
-await runProgram(program, process.argv, "node");
+  installFatalHandlers();
+  await runProgram(program, process.argv, "node");
+}
