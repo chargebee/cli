@@ -50,10 +50,28 @@ filter __chargebee_escapeStringWithSpecialChars {
     # Split the command at the first space to separate the program and arguments.
     $Program,$Arguments = $Command.Split(" ",2)
 
-    # Chargebee: quote '--' so no PowerShell version consumes it as its own
-    # end-of-parameters marker.
-    $RequestComp="$Program complete '--' $Arguments"
-    __chargebee_debug "RequestComp: $RequestComp"
+    # Chargebee: build the request as an argument array from the parsed
+    # command and call the CLI with &, instead of joining the text and running
+    # it with Invoke-Expression, which would evaluate typed text such as $(...)
+    # on Tab. Each word is passed as typed (a literal's value, otherwise its
+    # source text), up to the cursor; nothing is evaluated. '--' is an array
+    # element, so no PowerShell version reads it as its own marker.
+    $ProgramElement = $CommandAst.CommandElements[0]
+    if ($ProgramElement -is [System.Management.Automation.Language.StringConstantExpressionAst]) {
+        $Program = $ProgramElement.Value
+    }
+    $RequestArgs = @('complete', '--')
+    foreach ($Element in @($CommandAst.CommandElements | Select-Object -Skip 1)) {
+        if ($Element.Extent.StartOffset -ge $CursorPosition) { break }
+        if ($Element.Extent.EndOffset -gt $CursorPosition) {
+            $RequestArgs += $Element.Extent.Text.Substring(0, $CursorPosition - $Element.Extent.StartOffset)
+        } elseif ($Element -is [System.Management.Automation.Language.StringConstantExpressionAst]) {
+            $RequestArgs += $Element.Value
+        } else {
+            $RequestArgs += $Element.Extent.Text
+        }
+    }
+    __chargebee_debug "RequestArgs: $RequestArgs"
 
     # we cannot use $WordToComplete because it
     # has the wrong values if the cursor was moved
@@ -83,19 +101,19 @@ filter __chargebee_escapeStringWithSpecialChars {
             ($PSVersionTable.PsVersion -lt [version]'7.3.0' -and -not [ExperimentalFeature]::IsEnabled("PSNativeCommandArgumentPassing")) -or
             (($PSVersionTable.PsVersion -ge [version]'7.3.0' -or [ExperimentalFeature]::IsEnabled("PSNativeCommandArgumentPassing")) -and
               $PSNativeCommandArgumentPassing -eq 'Legacy')) {
-             $RequestComp="$RequestComp" + ' `"`"'
+             $RequestArgs += '""'
         } else {
-             $RequestComp="$RequestComp" + ' ""'
+             $RequestArgs += ''
         }
     }
 
-    __chargebee_debug "Calling $RequestComp"
+    __chargebee_debug "Calling $Program $RequestArgs"
     # First disable ActiveHelp which is not supported for Powershell
     ${env:CHARGEBEE_ACTIVE_HELP}=0
 
     #call the command store the output in $out and redirect stderr and stdout to null
     # $Out is an array contains each line per element
-    Invoke-Expression -OutVariable out "$RequestComp" 2>&1 | Out-Null
+    $Out = @(& $Program @RequestArgs 2>$null)
 
     # get directive from last line
     [int]$Directive = $Out[-1].TrimStart(':')

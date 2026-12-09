@@ -9,6 +9,7 @@ import { completionResponse, isCompletionRequest } from "../../lib/completion/in
 import { resolveCompletion, unquote } from "../../lib/completion/resolve.js";
 import { completionScript } from "../../lib/completion/scripts.js";
 import { Directive } from "../../lib/completion/types.js";
+import { __setPlatformForTest } from "../../lib/alias.js";
 import { listProfileNames } from "../../lib/config/profiles.js";
 import { createEnvPatcher, runCli } from "../../lib/test-support/_helpers.js";
 
@@ -220,22 +221,40 @@ describe("shell completion", () => {
     });
 
     it("keeps the Chargebee changes to cobra's scripts", () => {
-      // zsh: words are (q)-quoted before eval, so 'billing_address[fi and [ survive it.
-      expect(completionScript("zsh")).toContain('requestComp="${words[1]} complete -- ${(@q)requestArgs}"');
-      // PowerShell: literal prefix match, since -like treats [ as a wildcard.
-      expect(completionScript("powershell")).toContain("$_.Name.StartsWith(");
-      expect(completionScript("powershell")).not.toContain('$_.Name -like "$WordToComplete*"');
-      expect(completionScript("powershell")).toContain(`complete '--' $Arguments`);
+      const zsh = completionScript("zsh");
+      // Words are (q)-quoted before eval, so 'billing_address[fi and [ survive it.
+      expect(zsh).toContain('requestComp="${words[1]} complete -- ${(@q)requestArgs}"');
+      // The --option= prefix stops at the first = and is quoted before it reaches eval.
+      expect(zsh).toContain(`=~ '^-[^=]*='`);
+      expect(zsh).toContain('flagPrefix="-P ${(q)BASH_REMATCH}"');
+
+      const fish = completionScript("fish");
+      // The CLI is called directly with the words as arguments; nothing typed is eval'ed.
+      expect(fish).not.toContain("eval $requestComp");
+      expect(fish).toContain('set -l results ($args[1] complete -- $args[2..-1] "$lastArg" 2> /dev/null)');
+      expect(fish).toContain("set -l lastArg (commandline -ct | string unescape)");
+      expect(fish).toContain("string match -r -- '^-[^=]*=' \"$lastArg\"");
+      expect(fish).toContain("(commandline -t | string unescape | string escape --style=regex)");
+      expect(fish).toContain("string split --max 1 \\t -- $__chargebee_comp_results[1]");
+
+      const powershell = completionScript("powershell");
+      // Literal prefix match, since -like treats [ as a wildcard.
+      expect(powershell).toContain("$_.Name.StartsWith(");
+      expect(powershell).not.toContain('$_.Name -like "$WordToComplete*"');
+      // An argument array and &, never Invoke-Expression on the typed text.
+      expect(powershell).not.toMatch(/^\s*Invoke-Expression/m);
+      expect(powershell).toContain("$Out = @(& $Program @RequestArgs 2>$null)");
     });
 
     const bash = process.platform === "win32" ? null : spawnSync("bash", ["--version"]).status === 0 ? "bash" : null;
 
     /** Run the bash completion function for `line` against a stub `chargebee` that prints `reply`. */
-    function bashComplete(line: string, reply: string): string[] {
+    function bashComplete(line: string, reply: string, prelude = ""): string[] {
       const stub = `chargebee() { [[ "$1 $2" == "complete --" ]] || return 1; printf '%s' "$REPLY_TEXT"; }`;
       const run = [
         completionScript("bash"),
         stub,
+        prelude,
         'COMP_POINT=${#COMP_LINE}',
         "__chargebee_complete",
         'for item in "${COMPREPLY[@]}"; do printf "<%s>\\n" "$item"; done',
@@ -276,6 +295,20 @@ describe("shell completion", () => {
       const lines = bashComplete(`chargebee skills add --path ${dir}/pro`, ":16\n");
       expect(lines).toEqual([`<${dir}/profiles/>`]);
     });
+
+    it.skipIf(!bash)("bash: completes the value of an --option=value word", () => {
+      expect(bashComplete(`chargebee skills add --path=${dir}/pro`, ":16\n")).toEqual([`<${dir}/profiles/>`]);
+      expect(bashComplete("chargebee customer create --data=auto_collection=of", "auto_collection=off\n:4\n")).toEqual([
+        "<off >",
+      ]);
+      // Without = in COMP_WORDBREAKS bash replaces the whole word, so the option goes back in front.
+      const noEquals = "COMP_WORDBREAKS=$' \\t\\n\"\\'><;|&('";
+      expect(bashComplete("chargebee customer create --data=auto_collection=of", "auto_collection=off\n:4\n", noEquals))
+        .toEqual(["<--data=auto_collection=off >"]);
+      expect(bashComplete(`chargebee skills add --path=${dir}/pro`, ":16\n", noEquals)).toEqual([
+        `<--path=${dir}/profiles/>`,
+      ]);
+    });
   });
 
   describe("completion command", () => {
@@ -290,6 +323,18 @@ describe("shell completion", () => {
       const { stdout, exitCode } = await runCli(["completion"]);
       expect(exitCode).toBe(0);
       expect(stdout).toContain("__chargebee_complete");
+    });
+
+    it("prefers a known $SHELL on Windows and falls back to PowerShell", async () => {
+      __setPlatformForTest("win32");
+      try {
+        env.set("SHELL", "/usr/bin/bash"); // Git Bash
+        expect((await runCli(["completion"])).stdout).toContain("__chargebee_complete");
+        env.set("SHELL", "");
+        expect((await runCli(["completion"])).stdout).toContain("Register-ArgumentCompleter");
+      } finally {
+        __setPlatformForTest(null);
+      }
     });
 
     it("rejects an unknown or undetectable shell", async () => {
