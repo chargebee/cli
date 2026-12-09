@@ -1,16 +1,15 @@
-import { basename } from "node:path";
 import type { Command } from "commander";
 
+import { detectShellTarget } from "../lib/alias.js";
 import { completionScript, type Shell } from "../lib/completion/scripts.js";
 import { SHELLS } from "../lib/completion/resolve.js";
 import { sectionTitle } from "../lib/help-style.js";
 import { diagnostic, exitCommand, jsonResult } from "../lib/output.js";
 import { setCommandGroup } from "./help.js";
 
+/** Same rule as the alias writer: a known $SHELL wins (Git Bash sets it on Windows); PowerShell is the Windows fallback. */
 function detectShell(): Shell | undefined {
-  if (process.platform === "win32") return "powershell";
-  const name = basename(process.env.SHELL ?? "");
-  return (SHELLS as readonly string[]).includes(name) ? (name as Shell) : undefined;
+  return detectShellTarget()?.shell;
 }
 
 export function registerCompletionCommand(program: Command): void {

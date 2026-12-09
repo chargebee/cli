@@ -44,9 +44,14 @@ _chargebee()
     # For zsh, when completing a flag with an = (e.g., chargebee -n=<TAB>)
     # completions must be prefixed with the flag
     setopt local_options BASH_REMATCH
-    if [[ "${lastParam}" =~ '-.*=' ]]; then
+    # Chargebee: match up to the first = only. The CLI answers for the text
+    # after it, so --data=auto_collection=of gets auto_collection=off.
+    if [[ "${lastParam}" =~ '^-[^=]*=' ]]; then
         # We are dealing with a flag with an =
-        flagPrefix="-P ${BASH_REMATCH}"
+        # Chargebee: (q)-quote the typed text; flagPrefix is later expanded
+        # inside `eval _describe` and the _arguments action strings, where an
+        # unquoted $(...) in it would run on Tab.
+        flagPrefix="-P ${(q)BASH_REMATCH}"
     fi
 
     # Prepare the command to obtain completions.

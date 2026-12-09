@@ -1,6 +1,7 @@
 # Derived from spf13/cobra v1.10.2 (fish_completions.go), Copyright 2013-2023 The Cobra Authors,
 # licensed under the Apache License, Version 2.0; see THIRD_PARTY_NOTICES.txt.
-# Modified by Chargebee: rendered for `chargebee`; requests go to `chargebee complete --`.
+# Modified by Chargebee: rendered for `chargebee`; requests go to `chargebee complete --`;
+# changes are marked "Chargebee:".
 # fish completion for chargebee                            -*- shell-script -*-
 
 function __chargebee_debug
@@ -15,17 +16,20 @@ function __chargebee_perform_completion
 
     # Extract all args except the last one
     set -l args (commandline -opc)
-    # Extract the last arg and escape it in case it is a space
-    set -l lastArg (string escape -- (commandline -ct))
+    # Chargebee: take the last arg as plain text (string unescape removes
+    # fish's quotes and backslashes, such as \[, without evaluating anything)
+    # and call the CLI directly instead of through eval, so text typed on the
+    # line, such as '(cmd)', is never run on Tab.
+    set -l lastArg (commandline -ct | string unescape)
 
     __chargebee_debug "args: $args"
     __chargebee_debug "last arg: $lastArg"
 
     # Disable ActiveHelp which is not supported for fish shell
-    set -l requestComp "CHARGEBEE_ACTIVE_HELP=0 $args[1] complete -- $args[2..-1] $lastArg"
+    set -lx CHARGEBEE_ACTIVE_HELP 0
 
-    __chargebee_debug "Calling $requestComp"
-    set -l results (eval $requestComp 2> /dev/null)
+    __chargebee_debug "Calling $args[1] complete -- $args[2..-1] $lastArg"
+    set -l results ($args[1] complete -- $args[2..-1] "$lastArg" 2> /dev/null)
 
     # Some programs may output extra empty lines after the directive.
     # Let's ignore them or else it will break completion.
@@ -45,7 +49,8 @@ function __chargebee_perform_completion
 
     # For Fish, when completing a flag with an = (e.g., <program> -n=<TAB>)
     # completions must be prefixed with the flag
-    set -l flagPrefix (string match -r -- '-.*=' "$lastArg")
+    # Chargebee: up to the first = only; the CLI answers for the text after it.
+    set -l flagPrefix (string match -r -- '^-[^=]*=' "$lastArg")
 
     __chargebee_debug "Comps: $comps"
     __chargebee_debug "DirectiveLine: $directiveLine"
@@ -173,7 +178,9 @@ function __chargebee_prepare_completions
     # may not already be filtered so as to allow fish to match on different
     # criteria than the prefix.
     if test $nospace -ne 0; or test $nofiles -eq 0
-        set -l prefix (commandline -t | string escape --style=regex)
+        # Chargebee: unescape first, so billing_address\[fi or 'billing_address[fi
+        # matches the plain answers.
+        set -l prefix (commandline -t | string unescape | string escape --style=regex)
         __chargebee_debug "prefix: $prefix"
 
         set -l completions (string match -r -- "^$prefix.*" $__chargebee_comp_results)
@@ -189,7 +196,8 @@ function __chargebee_prepare_completions
             # able to check what the actual completion will be.
             # We don't need descriptions anyway since there is only a single
             # real completion which the shell will expand immediately.
-            set -l split (string split --max 1 \t $__chargebee_comp_results[1])
+            # Chargebee: `--` so an answer such as --data=billing_address[x]= is not read as an option.
+            set -l split (string split --max 1 \t -- $__chargebee_comp_results[1])
 
             # Fish won't add a space if the completion ends with any
             # of the following characters: @=/:.,
