@@ -9,30 +9,23 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { runCli } from "../../lib/test-support/_helpers.js";
+import { createEnvPatcher, runCli } from "../../lib/test-support/_helpers.js";
 
 describe("chargebee alias (sandboxed HOME)", () => {
-  const prevHome = process.env.HOME;
-  const prevShell = process.env.SHELL;
-  const prevConfig = process.env.CHARGEBEE_CONFIG_DIR;
+  const env = createEnvPatcher();
   let home: string;
 
   beforeEach(() => {
     home = mkdtempSync(join(tmpdir(), "cb-alias-home-"));
-    process.env.HOME = home;
-    process.env.SHELL = "/bin/zsh";
-    process.env.CHARGEBEE_CONFIG_DIR = join(home, ".chargebee", "cli");
-    mkdirSync(process.env.CHARGEBEE_CONFIG_DIR, { recursive: true });
+    env.setHome(home);
+    env.set("SHELL", "/bin/zsh");
+    env.set("CHARGEBEE_CONFIG_DIR", join(home, ".chargebee", "cli"));
+    mkdirSync(join(home, ".chargebee", "cli"), { recursive: true });
   });
 
   afterEach(() => {
     rmSync(home, { recursive: true, force: true });
-    if (prevHome === undefined) delete process.env.HOME;
-    else process.env.HOME = prevHome;
-    if (prevShell === undefined) delete process.env.SHELL;
-    else process.env.SHELL = prevShell;
-    if (prevConfig === undefined) delete process.env.CHARGEBEE_CONFIG_DIR;
-    else process.env.CHARGEBEE_CONFIG_DIR = prevConfig;
+    env.restore();
   });
 
   it("set writes an alias into ~/.zshrc", async () => {

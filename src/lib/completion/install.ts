@@ -1,6 +1,6 @@
 import { join } from "node:path";
 
-import { DEFAULT_ALIAS_NAME, detectShellTarget, platform, shellTargetFor, sourceHint } from "../alias.js";
+import { DEFAULT_ALIAS_NAME, configHome, detectShellTarget, platform, shellFilesFor, shellTargetFor, sourceHint } from "../alias.js";
 import { userHome } from "../config/user-home.js";
 import { humanLog, jsonResult } from "../output.js";
 import {
@@ -46,7 +46,7 @@ function completionDir(): string {
 }
 
 function fishCompletionsDir(): string {
-  return join(userHome(), ".config", "fish", "completions");
+  return join(configHome(), "fish", "completions");
 }
 
 /**
@@ -224,20 +224,21 @@ export async function removeCompletion(explicitShell?: string): Promise<RemoveRe
     removedFiles.push(file);
   }
 
-  let profile: string | null = null;
+  const profiles: string[] = [];
   if (startupLine(shell, "") !== null) {
-    profile = shellTargetFor(shell).file;
-    if (!(await removeOwnedLines(profile, isOwnedLine))) profile = null;
+    for (const file of shellFilesFor(shell)) {
+      if (await removeOwnedLines(file, isOwnedLine)) profiles.push(file);
+    }
   }
 
-  const removed = removedFiles.length > 0 || profile !== null;
-  jsonResult({ shell, removed, files: removedFiles, profile });
+  const removed = removedFiles.length > 0 || profiles.length > 0;
+  jsonResult({ shell, removed, files: removedFiles, profile: profiles[0] ?? null });
   if (!removed) {
     humanLog(`  Tab completion for ${shell} is not installed`);
   } else {
     humanLog(`  ${paint("32", "✔")}  Turned off Tab completion for ${shell}`);
     for (const file of removedFiles) humanLog(`    Deleted: ${file}`);
-    if (profile) humanLog(`    Removed its line from: ${profile}`);
+    for (const profile of profiles) humanLog(`    Removed its line from: ${profile}`);
     humanLog("  Open a new terminal for it to take effect.");
   }
   return { shell, removed };

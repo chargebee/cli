@@ -135,14 +135,22 @@ export function uninstallFakeClient(): void {
  */
 export function createEnvPatcher(): {
   set(key: string, value: string | undefined): void;
+  /** HOME = `dir`, without the variables that move shell startup files elsewhere (CI runners set XDG_CONFIG_HOME). */
+  setHome(dir: string): void;
   restore(): void;
 } {
   const saved: Record<string, string | undefined> = {};
+  const set = (key: string, value: string | undefined) => {
+    if (!(key in saved)) saved[key] = process.env[key];
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  };
   return {
-    set(key, value) {
-      if (!(key in saved)) saved[key] = process.env[key];
-      if (value === undefined) delete process.env[key];
-      else process.env[key] = value;
+    set,
+    setHome(dir) {
+      set("HOME", dir);
+      set("ZDOTDIR", undefined);
+      set("XDG_CONFIG_HOME", undefined);
     },
     restore() {
       for (const [k, v] of Object.entries(saved)) {

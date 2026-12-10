@@ -18,6 +18,8 @@ import {
   isAliasSupported,
   removeAlias,
   setAlias,
+  shellFilesFor,
+  shellTargetFor,
   showAlias,
 } from "../../../lib/alias.js";
 import { createEnvPatcher } from "../../../lib/test-support/_helpers.js";
@@ -28,7 +30,7 @@ describe("detectShellTarget", () => {
 
   beforeEach(() => {
     home = mkdtempSync(join(tmpdir(), "cb-alias-detect-"));
-    env.set("HOME", home);
+    env.setHome(home);
   });
 
   afterEach(() => {
@@ -142,12 +144,40 @@ describe("detectShellTarget", () => {
     });
   }
 
-  it("keeps ~/.bashrc on macOS when it already exists", () => {
+  // With ~/.bashrc present, it is used only when the login file loads it;
+  // otherwise a login shell (macOS Terminal) would never read the line.
+  const darwinBashrcCases: Array<{ name: string; login: Record<string, string>; expected: string }> = [
+    { name: ".bash_profile sources it", login: { ".bash_profile": "[ -f ~/.bashrc ] && . ~/.bashrc\n" }, expected: ".bashrc" },
+    { name: ".profile sources it", login: { ".profile": 'source "$HOME/.bashrc"\n' }, expected: ".bashrc" },
+    { name: ".bash_profile does not load it", login: { ".bash_profile": "export PATH=/x:$PATH\n" }, expected: ".bash_profile" },
+    { name: "the only mention is a comment", login: { ".bash_profile": "# . ~/.bashrc\n" }, expected: ".bash_profile" },
+    { name: "there is no login file", login: {}, expected: ".bash_profile" },
+  ];
+
+  for (const c of darwinBashrcCases) {
+    it(`macOS bash with ~/.bashrc: uses ~/${c.expected} when ${c.name}`, () => {
+      env.set("SHELL", "/bin/bash");
+      __setPlatformForTest("darwin");
+      writeFileSync(join(home, ".bashrc"), "");
+      for (const [f, content] of Object.entries(c.login)) writeFileSync(join(home, f), content);
+      expect(detectShellTarget()?.file).toBe(join(home, c.expected));
+    });
+  }
+
+  it("macOS bash: treats an unreadable login file as not loading ~/.bashrc", () => {
     env.set("SHELL", "/bin/bash");
     __setPlatformForTest("darwin");
     writeFileSync(join(home, ".bashrc"), "");
-    const target = detectShellTarget();
-    expect(target?.file).toBe(join(home, ".bashrc"));
+    mkdirSync(join(home, ".bash_profile"));
+    expect(detectShellTarget()?.file).toBe(join(home, ".bash_profile"));
+  });
+
+  it("lists both macOS bash files for removal, and one file elsewhere", () => {
+    __setPlatformForTest("darwin");
+    expect(shellFilesFor("bash")).toEqual([join(home, ".bash_profile"), join(home, ".bashrc")]);
+    expect(shellFilesFor("zsh")).toEqual([join(home, ".zshrc")]);
+    __setPlatformForTest("linux");
+    expect(shellFilesFor("bash")).toEqual([join(home, ".bashrc")]);
   });
 
   describe("PowerShell profile selection", () => {
@@ -208,13 +238,54 @@ describe("detectShellTarget", () => {
   });
 });
 
+describe("startup files moved by ZDOTDIR and XDG_CONFIG_HOME", () => {
+  const env = createEnvPatcher();
+  let home: string;
+
+  beforeEach(() => {
+    home = mkdtempSync(join(tmpdir(), "cb-alias-dirs-"));
+    env.setHome(home);
+    __setPlatformForTest("linux");
+  });
+
+  afterEach(() => {
+    env.restore();
+    __setPlatformForTest(null);
+    rmSync(home, { recursive: true, force: true });
+  });
+
+  it("zsh: $ZDOTDIR/.zshrc, which zsh reads instead of ~/.zshrc", () => {
+    env.set("ZDOTDIR", join(home, ".config", "zsh"));
+    expect(shellTargetFor("zsh").file).toBe(join(home, ".config", "zsh", ".zshrc"));
+  });
+
+  it("fish and PowerShell on macOS/Linux: under $XDG_CONFIG_HOME", () => {
+    env.set("XDG_CONFIG_HOME", join(home, "xdg"));
+    expect(shellTargetFor("fish").file).toBe(join(home, "xdg", "fish", "conf.d", "chargebee.fish"));
+    expect(shellTargetFor("powershell").file).toBe(join(home, "xdg", "powershell", "Microsoft.PowerShell_profile.ps1"));
+  });
+
+  it("ignores relative values, as zsh and the XDG spec do not define them", () => {
+    env.set("ZDOTDIR", "zsh");
+    env.set("XDG_CONFIG_HOME", "xdg");
+    expect(shellTargetFor("zsh").file).toBe(join(home, ".zshrc"));
+    expect(shellTargetFor("fish").file).toBe(join(home, ".config", "fish", "conf.d", "chargebee.fish"));
+  });
+
+  it("leaves bash alone", () => {
+    env.set("ZDOTDIR", join(home, "zdot"));
+    env.set("XDG_CONFIG_HOME", join(home, "xdg"));
+    expect(shellTargetFor("bash").file).toBe(join(home, ".bashrc"));
+  });
+});
+
 describe("setAlias per shell", () => {
   const env = createEnvPatcher();
   let home: string;
 
   beforeEach(() => {
     home = mkdtempSync(join(tmpdir(), "cb-alias-set-"));
-    env.set("HOME", home);
+    env.setHome(home);
   });
 
   afterEach(() => {
@@ -283,6 +354,27 @@ describe("setAlias per shell", () => {
     const content = readFileSync(join(home, ".bashrc"), "utf-8");
     expect(content).toContain("alias cbx='chargebee'  # chargebee-cli alias");
     expect(existsSync(join(home, "Documents"))).toBe(false);
+  });
+
+  it("macOS bash: remove and show also find an alias an earlier release put in ~/.bashrc", async () => {
+    env.set("SHELL", "/bin/bash");
+    __setPlatformForTest("darwin");
+    writeFileSync(join(home, ".bash_profile"), "export PATH=/x:$PATH\n");
+    writeFileSync(join(home, ".bashrc"), "alias cbx='chargebee'  # chargebee-cli alias\n");
+    const logs: string[] = [];
+    const origLog = console.log;
+    console.log = (...a: unknown[]) => logs.push(a.join(" "));
+    try {
+      await showAlias();
+      await removeAlias("cbx");
+    } finally {
+      console.log = origLog;
+    }
+
+    expect(logs.join("\n")).toContain(`(in ${join(home, ".bashrc")})`);
+    expect(logs.join("\n")).toContain(`Removed alias 'cbx' from ${join(home, ".bashrc")}`);
+    expect(readFileSync(join(home, ".bashrc"), "utf-8")).not.toContain("cbx");
+    expect(readFileSync(join(home, ".bash_profile"), "utf-8")).toBe("export PATH=/x:$PATH\n");
   });
 
   // Root bypasses file permissions, so an unreadable rc file cannot be staged there.

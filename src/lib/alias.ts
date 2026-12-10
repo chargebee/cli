@@ -1,5 +1,5 @@
-import { existsSync, statSync } from "node:fs";
-import { basename, join, win32 } from "node:path";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { basename, isAbsolute, join, win32 } from "node:path";
 
 import { humanLog, jsonResult } from "./output.js";
 import { atomicWrite, backupOnce, detectEol, powershellQuote, readIfExists, shellQuote } from "./shell-profile.js";
@@ -47,28 +47,66 @@ export function detectShellTarget(): ShellTarget | null {
   return null;
 }
 
+/** A directory from the environment, used only when absolute (as the XDG spec requires); else undefined. */
+function envDir(name: string): string | undefined {
+  const value = process.env[name];
+  return value && isAbsolute(value) ? value : undefined;
+}
+
+/** Where fish and PowerShell on macOS/Linux keep their config: $XDG_CONFIG_HOME, else ~/.config. */
+export function configHome(): string {
+  return envDir("XDG_CONFIG_HOME") ?? join(userHome(), ".config");
+}
+
 /** The startup file `shell` reads, chosen the same way whether or not it is the running shell. */
 export function shellTargetFor(shell: ShellId): ShellTarget {
   const home = userHome();
   switch (shell) {
     case "zsh":
-      return { shell, file: join(home, ".zshrc") };
+      // zsh reads $ZDOTDIR/.zshrc instead of ~/.zshrc when ZDOTDIR is set.
+      return { shell, file: join(envDir("ZDOTDIR") ?? home, ".zshrc") };
     case "fish":
-      return { shell, file: join(home, ".config", "fish", "conf.d", "chargebee.fish") };
+      return { shell, file: join(configHome(), "fish", "conf.d", "chargebee.fish") };
     case "bash": {
       const bashrc = join(home, ".bashrc");
-      if (platform() !== "darwin" || existsSync(bashrc)) return { shell, file: bashrc };
+      if (platform() !== "darwin") return { shell, file: bashrc };
       // macOS Terminal opens a login shell, which reads only the first existing
-      // one of these, so write to that file rather than shadowing it with a new one.
-      for (const candidate of [".bash_profile", ".bash_login", ".profile"]) {
-        const file = join(home, candidate);
-        if (existsSync(file)) return { shell, file };
-      }
-      return { shell, file: join(home, ".bash_profile") };
+      // login file, and ~/.bashrc only when that file loads it.
+      const login = bashLoginFile(home);
+      if (existsSync(login) && existsSync(bashrc) && loadsBashrc(login)) return { shell, file: bashrc };
+      return { shell, file: login };
     }
     case "powershell":
       return { shell, file: powershellProfile(home) };
   }
+}
+
+/** The login file a macOS bash login shell reads: the first that exists, else a new ~/.bash_profile. */
+function bashLoginFile(home: string): string {
+  const existing = [".bash_profile", ".bash_login", ".profile"].map((f) => join(home, f)).find((f) => existsSync(f));
+  return existing ?? join(home, ".bash_profile");
+}
+
+/** True when `file` mentions ~/.bashrc outside a comment, the usual `. ~/.bashrc` / `source ~/.bashrc`. */
+function loadsBashrc(file: string): boolean {
+  try {
+    return readFileSync(file, "utf-8")
+      .split(/\r?\n/)
+      .some((line) => /\.bashrc\b/.test(line.replace(/#.*/, "")));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Every file `shell`'s line may be in. macOS bash has two: the rule above has
+ * changed between releases, so removal checks both ~/.bashrc and the login file.
+ */
+export function shellFilesFor(shell: ShellId): string[] {
+  const { file } = shellTargetFor(shell);
+  if (shell !== "bash" || platform() !== "darwin") return [file];
+  const home = userHome();
+  return [...new Set([file, join(home, ".bashrc"), bashLoginFile(home)])];
 }
 
 /**
@@ -80,9 +118,9 @@ export function shellTargetFor(shell: ShellId): ShellTarget {
 function powershellProfile(home: string): string {
   const explicit = process.env.CHARGEBEE_CLI_POWERSHELL_PROFILE;
   if (platform() !== "win32") {
-    // PowerShell 7 on macOS/Linux keeps its profile under ~/.config/powershell.
+    // PowerShell 7 on macOS/Linux keeps its profile under $XDG_CONFIG_HOME/powershell (~/.config by default).
     if (explicit && explicit.startsWith("/")) return explicit;
-    return join(home, ".config", "powershell", "Microsoft.PowerShell_profile.ps1");
+    return join(configHome(), "powershell", "Microsoft.PowerShell_profile.ps1");
   }
   if (explicit && win32.isAbsolute(explicit)) return explicit;
   const pwshDir = join(home, "Documents", "PowerShell");
@@ -250,27 +288,28 @@ export async function removeAlias(name: string = DEFAULT_ALIAS_NAME): Promise<vo
   }
 
   const { file, shell } = target;
-  const content = await readIfExists(file);
-  if (content === null) {
+  const removedFrom: string[] = [];
+  let anyFile = false;
+  for (const candidate of shellFilesFor(shell)) {
+    const content = await readIfExists(candidate);
+    if (content === null) continue;
+    anyFile = true;
+    const lines = content.split(/\r\n|\n/);
+    const kept = lines.filter((l) => !(isOwnedLine(l) && definesName(shell, l.trim(), name)));
+    if (kept.length === lines.length) continue;
+    await backupOnce(candidate, content);
+    await atomicWrite(candidate, kept.join(detectEol(content)));
+    removedFrom.push(candidate);
+  }
+
+  if (removedFrom.length === 0) {
     jsonResult({ name, file, shell, removed: false });
-    humanLog(`  No alias '${name}' found — ${file} does not exist`);
+    humanLog(anyFile ? `  No alias '${name}' found in ${file}` : `  No alias '${name}' found — ${file} does not exist`);
     return;
   }
 
-  const eol = detectEol(content);
-  const lines = content.split(/\r\n|\n/);
-  const kept = lines.filter((l) => !(isOwnedLine(l) && definesName(shell, l.trim(), name)));
-
-  if (kept.length === lines.length) {
-    jsonResult({ name, file, shell, removed: false });
-    humanLog(`  No alias '${name}' found in ${file}`);
-    return;
-  }
-
-  await backupOnce(file, content);
-  await atomicWrite(file, kept.join(eol));
-  jsonResult({ name, file, shell, removed: true });
-  humanLog(`  ${paint("32", "✔")}  Removed alias '${name}' from ${file}`);
+  jsonResult({ name, file: removedFrom[0], shell, removed: true });
+  for (const from of removedFrom) humanLog(`  ${paint("32", "✔")}  Removed alias '${name}' from ${from}`);
 }
 
 export async function showAlias(): Promise<void> {
@@ -281,8 +320,12 @@ export async function showAlias(): Promise<void> {
   }
 
   const { file } = target;
-  const content = await readIfExists(file);
-  if (content === null) {
+  const files: Array<{ path: string; content: string }> = [];
+  for (const path of shellFilesFor(target.shell)) {
+    const content = await readIfExists(path);
+    if (content !== null) files.push({ path, content });
+  }
+  if (files.length === 0) {
     jsonResult({ file, aliases: [] });
     humanLog("  No shell profile found");
     return;
@@ -292,14 +335,16 @@ export async function showAlias(): Promise<void> {
   let found = false;
   const aliases: string[] = [];
 
-  for (const line of content.split(/\r\n|\n/)) {
-    const trimmed = line.trim();
-    const isAliasLike =
-      trimmed.startsWith("alias ") || trimmed.startsWith("function ") || /^Set-Alias\s/i.test(trimmed);
-    if (isAliasLike && trimmed.includes(bin)) {
-      humanLog(`  ${trimmed} (in ${file})`);
-      found = true;
-      aliases.push(trimmed);
+  for (const { path, content } of files) {
+    for (const line of content.split(/\r\n|\n/)) {
+      const trimmed = line.trim();
+      const isAliasLike =
+        trimmed.startsWith("alias ") || trimmed.startsWith("function ") || /^Set-Alias\s/i.test(trimmed);
+      if (isAliasLike && trimmed.includes(bin)) {
+        humanLog(`  ${trimmed} (in ${path})`);
+        found = true;
+        aliases.push(trimmed);
+      }
     }
   }
 

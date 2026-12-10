@@ -22,6 +22,7 @@ import {
   otherPackageManagerUpdateMessage,
   persistInstallMethod,
   readInstallMethod,
+  refreshCompletionAfterUpdate,
   resolveGithubToken,
   resolveUpdateChannel,
 } from "../../../../lib/update/index.js";
@@ -629,35 +630,6 @@ describe("update action (mocked spawn + fetch)", () => {
       expect(readInstallMethod()).toBe("npm");
     });
 
-    it("has the new CLI refresh installed completion scripts, with telemetry off", async () => {
-      stubSpawn((_cmd, args) =>
-        args[0] === "completion"
-          ? { stdout: JSON.stringify({ refreshed: [{ shell: "zsh", file: "/h/_chargebee", changed: true }] }) }
-          : {},
-      );
-      await runUpdate();
-      const call = spawned.find((s) => s.args[0] === "completion");
-      expect(call?.cmd).toMatch(/^chargebee(\.cmd)?$/);
-      expect(call?.args).toEqual(["completion", "refresh", "--json"]);
-      expect((call?.opts.env as NodeJS.ProcessEnv).CHARGEBEE_CLI_TELEMETRY).toBe("0");
-      expect(logs.join("\n")).toContain("Refreshed Tab completion for zsh");
-    });
-
-    it("says nothing about completion when none is installed or the refresh fails", async () => {
-      for (const result of [
-        { stdout: JSON.stringify({ refreshed: [] }) },
-        { status: 1, stdout: "" },
-        { stdout: "not json" },
-        { error: new Error("spawn ENOENT") },
-      ]) {
-        logs = [];
-        stubSpawn((_cmd, args) => (args[0] === "completion" ? result : {}));
-        await runUpdate();
-        expect(logs.join("\n")).toContain("Updated:");
-        expect(logs.join("\n")).not.toContain("Tab completion");
-      }
-    });
-
     it("current beta → newest stable ⇒ @latest (no beta lock-in after GA)", async () => {
       stubFetch([
         { tag_name: "v1.1.0", prerelease: false },
@@ -808,19 +780,6 @@ describe("update action (mocked spawn + fetch)", () => {
         expect(fetched.some((f) => f.url.includes("/releases/download/"))).toBe(false);
         expect(logs.join("\n")).toContain("JavaScript runtime");
       }
-    });
-
-    it("has the replaced binary, not this process, refresh installed completion scripts", async () => {
-      stubSpawn((_cmd, args) =>
-        args[0] === "completion"
-          ? { stdout: JSON.stringify({ refreshed: [{ shell: "fish", file: "/h/a.fish" }, { shell: "fish", file: "/h/cb.fish" }] }) }
-          : {},
-      );
-      await runUpdate();
-      const call = spawned.find((s) => s.args[0] === "completion");
-      expect(call?.cmd).toBe(execPath);
-      expect(logs.join("\n")).toContain("Refreshed Tab completion for fish");
-      expect(logs.join("\n")).not.toContain("fish, fish");
     });
 
     it("downloads the exact tag's asset and atomically replaces the running binary", async () => {
@@ -1099,5 +1058,85 @@ describe("update action (mocked spawn + fetch)", () => {
       cleanupStaleBinary();
       expect(ops).toEqual([]);
     });
+  });
+});
+
+describe("refreshCompletionAfterUpdate", () => {
+  const originalArgv1 = process.argv[1];
+  let spawned: SpawnCall[];
+  let logs: string[];
+  let origLog: typeof console.log;
+
+  function stubSpawn(result: Partial<SpawnResult>): void {
+    __setSpawnSyncForTest(((cmd: string, args?: readonly string[], opts?: Record<string, unknown>) => {
+      spawned.push({ cmd, args: [...(args ?? [])], opts: opts ?? {} });
+      return { status: 0, stdout: "", stderr: "", pid: 1, output: [], signal: null, ...result };
+    }) as unknown as typeof import("node:child_process").spawnSync);
+  }
+
+  const refreshed = (...shells: string[]) => ({
+    stdout: JSON.stringify({ refreshed: shells.map((shell, i) => ({ shell, file: `/h/${i}`, changed: true })) }),
+  });
+
+  beforeEach(() => {
+    spawned = [];
+    logs = [];
+    origLog = console.log;
+    console.log = (...a: unknown[]) => logs.push(a.join(" "));
+    __setExecPathForTest("/usr/local/bin/node");
+    process.argv[1] = "/usr/local/lib/node_modules/@chargebee/cli/dist/index.js";
+  });
+
+  afterEach(() => {
+    console.log = origLog;
+    __setSpawnSyncForTest(null);
+    __setExecPathForTest(null);
+    process.argv[1] = originalArgv1;
+  });
+
+  it("npm: runs the reinstalled script with this runtime, not a chargebee from PATH, with telemetry off", () => {
+    stubSpawn(refreshed("zsh"));
+    refreshCompletionAfterUpdate("npm");
+    expect(spawned).toHaveLength(1);
+    expect(spawned[0].cmd).toBe("/usr/local/bin/node");
+    expect(spawned[0].args).toEqual([
+      "/usr/local/lib/node_modules/@chargebee/cli/dist/index.js",
+      "completion",
+      "refresh",
+      "--json",
+    ]);
+    expect((spawned[0].opts.env as NodeJS.ProcessEnv).CHARGEBEE_CLI_TELEMETRY).toBe("0");
+    expect(logs.join("\n")).toContain("Refreshed Tab completion for zsh");
+  });
+
+  it("github: runs the replaced binary itself, and names each shell once", () => {
+    __setExecPathForTest("/home/u/.local/bin/chargebee");
+    stubSpawn(refreshed("fish", "fish"));
+    refreshCompletionAfterUpdate("github");
+    expect(spawned[0].cmd).toBe("/home/u/.local/bin/chargebee");
+    expect(spawned[0].args).toEqual(["completion", "refresh", "--json"]);
+    expect(logs.join("\n")).toContain("Refreshed Tab completion for fish");
+    expect(logs.join("\n")).not.toContain("fish, fish");
+  });
+
+  it("says nothing when none is installed or the refresh fails", () => {
+    for (const result of [
+      refreshed(),
+      { status: 1, stdout: "" },
+      { stdout: "not json" },
+      { error: new Error("spawn ENOENT") },
+    ]) {
+      stubSpawn(result);
+      refreshCompletionAfterUpdate("npm");
+    }
+    expect(spawned).toHaveLength(4);
+    expect(logs).toEqual([]);
+  });
+
+  it("npm: does nothing without a script path to run", () => {
+    process.argv[1] = "";
+    stubSpawn(refreshed("zsh"));
+    refreshCompletionAfterUpdate("npm");
+    expect(spawned).toEqual([]);
   });
 });

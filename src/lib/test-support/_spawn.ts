@@ -49,6 +49,9 @@ export function spawnEnv(opts: SpawnCliOptions): Record<string, string> {
   env.CHARGEBEE_REGION = "us";
   env.CHARGEBEE_CLI_KEYCHAIN = "0";
   env.CHARGEBEE_CONFIG_DIR = opts.configDir ?? "";
+  // Nor shell-config locations that would win over a test's HOME (CI runners set XDG_CONFIG_HOME).
+  env.ZDOTDIR = "";
+  env.XDG_CONFIG_HOME = "";
   Object.assign(env, opts.extraEnv);
   return env;
 }

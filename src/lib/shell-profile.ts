@@ -1,11 +1,12 @@
-import { existsSync } from "node:fs";
 import { dirname } from "node:path";
 
 /**
  * Safe edits to files the user owns (shell rc files, PowerShell profiles):
  * read without mistaking an unreadable file for an empty one, back up once
  * before the first edit, and write atomically keeping the file's mode and line
- * endings. Shared by `alias` and `completion install`.
+ * endings. A symlinked file (dotfile managers link ~/.zshrc into a repo) is
+ * edited through the link; copies of its content are never readable by others.
+ * Shared by `alias` and `completion install`.
  */
 
 export function shellQuote(value: string): string {
@@ -36,27 +37,64 @@ export async function readIfExists(file: string): Promise<string | null> {
   }
 }
 
-/** Copy the pre-existing file to `<file>.chargebee-cli.bak`, once, before the first edit. */
+/**
+ * Copy the pre-existing file to `<file>.chargebee-cli.bak`, once, before the
+ * first edit. Owner-only: the file may hold secrets (exported tokens).
+ */
 export async function backupOnce(file: string, content: string): Promise<void> {
-  const backupPath = `${file}.chargebee-cli.bak`;
-  if (existsSync(backupPath)) return;
   const { writeFile } = await import("node:fs/promises");
-  await writeFile(backupPath, content, "utf-8");
+  try {
+    await writeFile(`${file}.chargebee-cli.bak`, content, { encoding: "utf-8", mode: 0o600, flag: "wx" });
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== "EEXIST") throw err;
+  }
 }
 
-/** Write via a temp file + rename in the same directory, preserving the original mode. */
-export async function atomicWrite(file: string, content: string): Promise<void> {
-  const { chmod, mkdir, rename, stat, writeFile } = await import("node:fs/promises");
-  await mkdir(dirname(file), { recursive: true });
-  const tmp = `${file}.chargebee-cli.tmp-${process.pid}-${Date.now()}`;
-  await writeFile(tmp, content, "utf-8");
+/**
+ * The file a write to `file` must replace: the file a symlink points to, so
+ * the link survives; renaming over the link would swap it for a copy.
+ */
+async function writeTarget(file: string): Promise<string> {
+  const { lstat, readlink, realpath } = await import("node:fs/promises");
   try {
-    const { mode } = await stat(file);
-    await chmod(tmp, mode & 0o777);
+    if (!(await lstat(file)).isSymbolicLink()) return file;
+  } catch {
+    return file; // Nothing there yet: create it.
+  }
+  try {
+    return await realpath(file);
+  } catch {
+    throw new Error(
+      `  ${file} is a link to ${await readlink(file)}, which does not exist.\n` +
+        "  Fix or remove the link, then try again.",
+    );
+  }
+}
+
+/**
+ * Write via a temp file + rename in the same directory, preserving the
+ * original's mode. The temp copy is owner-only until it takes that mode; a new
+ * file gets the default mode, as any file the user creates.
+ */
+export async function atomicWrite(file: string, content: string): Promise<void> {
+  const { chmod, mkdir, rename, rm, stat, writeFile } = await import("node:fs/promises");
+  const target = await writeTarget(file);
+  await mkdir(dirname(target), { recursive: true });
+  let mode: number | undefined;
+  try {
+    mode = (await stat(target)).mode & 0o777;
   } catch {
     // No pre-existing file to match the mode of.
   }
-  await rename(tmp, file);
+  const tmp = `${target}.chargebee-cli.tmp-${process.pid}-${Date.now()}`;
+  await writeFile(tmp, content, { encoding: "utf-8", mode: mode === undefined ? 0o666 : 0o600, flag: "wx" });
+  try {
+    if (mode !== undefined) await chmod(tmp, mode);
+    await rename(tmp, target);
+  } catch (err) {
+    await rm(tmp, { force: true });
+    throw err;
+  }
 }
 
 export type OwnedLineChange = "unchanged" | "added" | "updated";
