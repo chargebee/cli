@@ -578,3 +578,29 @@ export function updateNpm(
     latestVersion ?? "done",
   );
 }
+
+/**
+ * Have the CLI just installed rewrite the completion scripts the user turned
+ * on: this process is still the old version and holds the old scripts. Quiet
+ * when none are installed or the call fails; the update already succeeded.
+ * Telemetry is off for the call so it neither records an event nor uses up
+ * the first-run notice.
+ */
+export function refreshCompletionAfterUpdate(method: PublicInstallMethod): void {
+  const args = ["completion", "refresh", "--json"];
+  const opts = {
+    encoding: "utf8" as const,
+    timeout: VERSION_PROBE_TIMEOUT_MS,
+    env: { ...process.env, CHARGEBEE_CLI_TELEMETRY: "0" },
+  };
+  let shells: string[];
+  try {
+    const result = method === "github" ? spawnSyncImpl(execPath(), args, opts) : spawnShim("chargebee", args, opts);
+    if (result.error || result.status !== 0) return;
+    const parsed = JSON.parse(String(result.stdout)) as { refreshed?: Array<{ shell?: unknown }> };
+    shells = [...new Set((parsed.refreshed ?? []).map((r) => String(r.shell)))];
+  } catch {
+    return;
+  }
+  if (shells.length > 0) humanLog(`  Refreshed Tab completion for ${shells.join(", ")}`);
+}

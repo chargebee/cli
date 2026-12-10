@@ -253,7 +253,10 @@ function complete(program: Command, state: ScanState, current: string): Completi
     return state.positionals.length === 0 ? done(subcommandCandidates(state.helpFor, current), current) : done([], current);
   }
   if (state.positionals.length === 0 && state.cmd.commands.length > 0) {
-    return done(subcommandCandidates(state.cmd, current), current);
+    const subcommands = subcommandCandidates(state.cmd, current);
+    // A command that also takes its own argument (`completion [shell]`) offers both.
+    if (state.cmd.registeredArguments.length === 0) return done(subcommands, current);
+    return done([...subcommands, ...positionalValues(program, state, current).candidates], current);
   }
   return positionalValues(program, state, current);
 }

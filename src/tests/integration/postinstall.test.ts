@@ -1,7 +1,8 @@
 /**
- * npm `postinstall` (scripts/postinstall.mjs): best-effort marker write for a
- * global install, skipped for local installs / --ignore-scripts / no HOME,
- * and never failing the install even when the write itself fails.
+ * npm `postinstall` (scripts/postinstall.mjs): best-effort marker write and
+ * completion refresh for a global install, skipped for local installs /
+ * --ignore-scripts / no HOME, and never failing the install even when the
+ * write itself fails.
  */
 import { describe, expect, it } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -10,7 +11,7 @@ import { join } from "node:path";
 
 const SCRIPT = join(import.meta.dir, "../../../scripts/postinstall.mjs");
 
-function runPostinstall(env: Record<string, string | undefined>): {
+function runPostinstall(env: Record<string, string | undefined>, script = SCRIPT): {
   exitCode: number;
   stdout: string;
   stderr: string;
@@ -19,7 +20,7 @@ function runPostinstall(env: Record<string, string | undefined>): {
   for (const [k, v] of Object.entries({ ...process.env, ...env })) {
     if (v !== undefined) fullEnv[k] = v;
   }
-  const proc = Bun.spawnSync(["node", SCRIPT], { env: fullEnv, stdout: "pipe", stderr: "pipe" });
+  const proc = Bun.spawnSync(["node", script], { env: fullEnv, stdout: "pipe", stderr: "pipe" });
   return {
     exitCode: proc.exitCode ?? 1,
     stdout: proc.stdout.toString(),
@@ -41,6 +42,47 @@ describe("postinstall", () => {
       expect(readFileSync(join(dir, "install-method"), "utf8").trim()).toBe("npm");
       expect(statSync(dir).mode & 0o777).toBe(0o700);
       expect(result.stdout).toContain("chargebee skills add");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("has the CLI just installed refresh completion scripts, with telemetry off, and hints at it", () => {
+    const dir = mkdtempSync(join(tmpdir(), "cb-postinstall-completion-"));
+    try {
+      // A package laid out like the npm tarball, whose CLI records how it was called.
+      const pkg = join(dir, "pkg");
+      mkdirSync(join(pkg, "scripts"), { recursive: true });
+      mkdirSync(join(pkg, "dist"), { recursive: true });
+      writeFileSync(join(pkg, "scripts", "postinstall.mjs"), readFileSync(SCRIPT));
+      const calls = join(dir, "calls.json");
+      writeFileSync(
+        join(pkg, "dist", "index.js"),
+        `require("node:fs").writeFileSync(${JSON.stringify(calls)}, JSON.stringify({ args: process.argv.slice(2), telemetry: process.env.CHARGEBEE_CLI_TELEMETRY }));\n`,
+      );
+      const result = runPostinstall(
+        { npm_config_global: "true", CHARGEBEE_CONFIG_DIR: join(dir, "cfg"), HOME: dir, npm_config_ignore_scripts: undefined },
+        join(pkg, "scripts", "postinstall.mjs"),
+      );
+      expect(result.exitCode).toBe(0);
+      expect(JSON.parse(readFileSync(calls, "utf8"))).toEqual({ args: ["completion", "refresh"], telemetry: "0" });
+      expect(result.stdout).toContain("chargebee completion install");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("still succeeds when the CLI cannot be run for the refresh", () => {
+    const dir = mkdtempSync(join(tmpdir(), "cb-postinstall-nocli-"));
+    try {
+      mkdirSync(join(dir, "pkg", "scripts"), { recursive: true });
+      writeFileSync(join(dir, "pkg", "scripts", "postinstall.mjs"), readFileSync(SCRIPT));
+      const result = runPostinstall(
+        { npm_config_global: "true", CHARGEBEE_CONFIG_DIR: join(dir, "cfg"), HOME: dir, npm_config_ignore_scripts: undefined },
+        join(dir, "pkg", "scripts", "postinstall.mjs"),
+      );
+      expect(result.exitCode).toBe(0);
+      expect(readFileSync(join(dir, "cfg", "install-method"), "utf8").trim()).toBe("npm");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

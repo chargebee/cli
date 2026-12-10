@@ -27,6 +27,8 @@ chargebee telemetry status --pending # View events waiting to be sent
 
 The CLI normally records **one event per command**, including `--help` and `--version`. `chargebee listen` may record multiple lifecycle events while it is running.
 
+Tab completion is never recorded: neither the request your shell makes on each Tab (`chargebee complete -- ...`) nor the script refresh that `chargebee update`, the installers, and npm's postinstall run after an update. `chargebee completion install` and `chargebee completion remove` are recorded like any other command.
+
 Events are queued locally and sent in the background, in batches of five or once the oldest queued event is five minutes old, checked when a command finishes. An install's first recorded event is sent immediately.
 
 Telemetry is sent to a Chargebee owned endpoint. The destination cannot be changed through CLI configuration or environment variables.

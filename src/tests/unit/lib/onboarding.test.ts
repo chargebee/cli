@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { __setPlatformForTest } from "../../../lib/alias.js";
 import {
   markOnboardingOffered,
   maybeOfferOnboarding,
@@ -135,6 +136,69 @@ describe("maybeOfferOnboarding", () => {
     expect(result.alias).toBe(false);
     expect(onboardingOffered()).toBe(true);
     expect(readFileSync(rc, "utf-8")).toBe("alias cb='couchbase-cli'\n");
+  });
+
+  it("turns on Tab completion when the third confirm is accepted", async () => {
+    const messages: string[] = [];
+    __setPromptsForTest({
+      isCancel: (v) => v === CANCEL,
+      confirm: async (opts: { message?: string }) => {
+        messages.push(String(opts.message ?? ""));
+        return /tab completion/i.test(String(opts.message));
+      },
+    });
+    const result = await maybeOfferOnboarding();
+    expect(messages).toHaveLength(3);
+    expect(result).toEqual({ asked: true, skill: false, alias: false, completion: true });
+    expect(existsSync(join(home, ".chargebee", "cli", "completion", "_chargebee"))).toBe(true);
+    expect(readFileSync(join(home, ".zshrc"), "utf-8")).toContain("# chargebee-cli completion");
+  });
+
+  it("stops at a cancel on the completion confirm and still records the offer", async () => {
+    let n = 0;
+    __setPromptsForTest({
+      isCancel: (v) => v === CANCEL,
+      confirm: async () => (n++ === 2 ? CANCEL : false),
+    });
+    const result = await maybeOfferOnboarding();
+    expect(result.completion).toBe(false);
+    expect(onboardingOffered()).toBe(true);
+    expect(existsSync(join(home, ".zshrc"))).toBe(false);
+  });
+
+  it("reports a completion install that cannot write and carries on", async () => {
+    const fish = join(home, ".config", "fish", "completions");
+    mkdirSync(fish, { recursive: true });
+    writeFileSync(join(fish, "chargebee.fish"), "# someone else's\n");
+    env.set("SHELL", "/usr/bin/fish");
+    __setPromptsForTest({
+      isCancel: (v) => v === CANCEL,
+      confirm: async (opts: { message?: string }) => /tab completion/i.test(String(opts.message)),
+    });
+    const result = await maybeOfferOnboarding();
+    expect(result.completion).toBe(false);
+    expect(onboardingOffered()).toBe(true);
+    expect(readFileSync(join(fish, "chargebee.fish"), "utf-8")).toBe("# someone else's\n");
+  });
+
+  it("skips the completion confirm when no shell is detected", async () => {
+    env.set("SHELL", undefined);
+    __setPlatformForTest("linux");
+    const messages: string[] = [];
+    __setPromptsForTest({
+      isCancel: (v) => v === CANCEL,
+      confirm: async (opts: { message?: string }) => {
+        messages.push(String(opts.message ?? ""));
+        return false;
+      },
+    });
+    try {
+      const result = await maybeOfferOnboarding();
+      expect(messages).toHaveLength(1);
+      expect(result.completion).toBe(false);
+    } finally {
+      __setPlatformForTest(null);
+    }
   });
 
   it("is a no-op when the marker already exists", async () => {

@@ -803,7 +803,7 @@ describe("interactive auth add onboarding", () => {
     rmSync(home, { recursive: true, force: true });
   });
 
-  function onboardingConfirms(skill: boolean, alias: boolean) {
+  function onboardingConfirms(skill: boolean, alias: boolean, completion = false) {
     const confirms: string[] = [];
     __setPromptsForTest({
       text: configureText(),
@@ -813,6 +813,7 @@ describe("interactive auth add onboarding", () => {
         confirms.push(msg);
         if (/skill/i.test(msg)) return skill;
         if (/shortcut|cb /i.test(msg)) return alias;
+        if (/tab completion/i.test(msg)) return completion;
         return false;
       },
       multiselect: async () => ["cursor"],
@@ -820,11 +821,16 @@ describe("interactive auth add onboarding", () => {
     return confirms;
   }
 
-  it("offers skill and alias, then writes the marker", async () => {
-    const confirms = onboardingConfirms(true, true);
+  it("offers skill, alias and completion, then writes the marker", async () => {
+    const confirms = onboardingConfirms(true, true, true);
     const { stdout, exitCode } = await runCli(["auth", "add"]);
     expect(exitCode).toBe(0);
-    expect(confirms).toHaveLength(2);
+    expect(confirms).toHaveLength(3);
+    expect(confirms[2]).toMatch(/tab completion/i);
+    expect(stdout).toContain("Turned on Tab completion for zsh");
+    expect(stdout).not.toContain("chargebee completion install");
+    expect(existsSync(join(home, ".chargebee/cli/completion/_chargebee"))).toBe(true);
+    expect(readFileSync(join(home, ".zshrc"), "utf-8")).toContain("# chargebee-cli completion");
     expect(stdout).toContain("Installed Chargebee CLI skill");
     expect(stdout).toContain("Added alias 'cb'");
     expect(existsSync(join(home, ".cursor/skills/chargebee-cli/SKILL.md"))).toBe(true);
@@ -860,6 +866,9 @@ describe("interactive auth add onboarding", () => {
     expect(stdout).toContain("chargebee alias set");
     expect(stdout).toContain("Later: chargebee skills add");
     expect(stdout).toContain("Later: chargebee alias set");
+    expect(stdout).toContain("Later: chargebee completion install");
+    expect(stdout).toContain("chargebee completion install            # turn on Tab completion");
+    expect(existsSync(join(home, ".chargebee/cli/completion/_chargebee"))).toBe(false);
   });
 
   it("skips onboarding on flagged configure", async () => {
@@ -883,21 +892,21 @@ describe("interactive auth add onboarding", () => {
     expect(existsSync(join(configDir, "onboarding.json"))).toBe(false);
   });
 
-  it("still offers both confirms when the skill is already at HOME", async () => {
+  it("still offers every confirm when the skill is already at HOME", async () => {
     mkdirSync(join(home, ".cursor"), { recursive: true });
     const { installSkill } = await import("../../lib/skills/index.js");
     await installSkill(home, "cursor", true);
     const confirms = onboardingConfirms(true, true);
     const { stdout } = await runCli(["auth", "add"]);
-    expect(confirms).toHaveLength(2);
+    expect(confirms).toHaveLength(3);
     expect(stdout).toContain("already installed");
   });
 
-  it("still offers both confirms when cb already exists", async () => {
+  it("still offers every confirm when cb already exists", async () => {
     writeFileSync(join(home, ".zshrc"), "alias cb='chargebee'\n");
     const confirms = onboardingConfirms(false, true);
     await runCli(["auth", "add"]);
-    expect(confirms).toHaveLength(2);
+    expect(confirms).toHaveLength(3);
     expect(confirms[0]).toMatch(/skill/i);
     expect(confirms[1]).toMatch(/cb shortcut/i);
   });
@@ -910,7 +919,7 @@ describe("interactive auth add onboarding", () => {
     const confirms = onboardingConfirms(false, false);
     const { stdout, exitCode } = await runCli(["auth", "add"]);
     expect(exitCode).toBe(0);
-    expect(confirms).toHaveLength(2);
+    expect(confirms).toHaveLength(3);
     expect(stdout).toContain("Later: chargebee skills add");
   });
 });

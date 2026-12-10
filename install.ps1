@@ -195,6 +195,23 @@ if ($prev) {
   Write-Host "Installed: $(if ($newVersion) { $newVersion } else { 'chargebee' }) → $dest"
 }
 
+# Rewrite Tab completion scripts the user turned on earlier with this release's
+# (an update must not leave an old copy behind). It writes no new file and
+# edits no profile. Success also says this release has `completion` (a pinned
+# older tag may not). Telemetry is off so this call neither records an event
+# nor uses up the CLI's first-run notice.
+$hasCompletion = $false
+$prevTelemetryEnv = $env:CHARGEBEE_CLI_TELEMETRY
+$env:CHARGEBEE_CLI_TELEMETRY = "0"
+try {
+  & $dest completion refresh *> $null
+  $hasCompletion = ($LASTEXITCODE -eq 0)
+} catch {
+  $hasCompletion = $false
+} finally {
+  $env:CHARGEBEE_CLI_TELEMETRY = $prevTelemetryEnv
+}
+
 function Test-OnboardingPrompt {
   if (Test-EnvOn $env:CI) { return $false }
   if (Test-EnvOn $env:CHARGEBEE_CLI_NO_ONBOARDING) { return $false }
@@ -222,6 +239,16 @@ if (Test-OnboardingPrompt) {
   } else {
     Write-Host "  Later: chargebee alias set"
   }
+  if ($hasCompletion) {
+    if (Read-YesNo "Turn on Tab completion for chargebee commands?") {
+      # Same profile as the alias: the one this PowerShell edition loads.
+      $prevProfileEnv = $env:CHARGEBEE_CLI_POWERSHELL_PROFILE
+      $env:CHARGEBEE_CLI_POWERSHELL_PROFILE = $PROFILE
+      try { & $dest completion install } finally { $env:CHARGEBEE_CLI_POWERSHELL_PROFILE = $prevProfileEnv }
+    } else {
+      Write-Host "  Later: chargebee completion install"
+    }
+  }
   Set-Content -LiteralPath (Join-Path $markerDir "onboarding.json") -Value '{"offered":true}' -Encoding ascii
 } else {
   Write-Host ""
@@ -229,6 +256,10 @@ if (Test-OnboardingPrompt) {
   Write-Host "    chargebee skills add"
   Write-Host "  Prefer a shorter command?"
   Write-Host "    chargebee alias set"
+  if ($hasCompletion) {
+    Write-Host "  Tab completion for chargebee commands:"
+    Write-Host "    chargebee completion install"
+  }
 }
 
 Write-Host ""

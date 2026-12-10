@@ -1,7 +1,8 @@
 import { existsSync, statSync } from "node:fs";
-import { basename, dirname, join, win32 } from "node:path";
+import { basename, join, win32 } from "node:path";
 
 import { humanLog, jsonResult } from "./output.js";
+import { atomicWrite, backupOnce, detectEol, powershellQuote, readIfExists, shellQuote } from "./shell-profile.js";
 import { userHome } from "./config/user-home.js";
 import { paint } from "./ui/color.js";
 
@@ -28,7 +29,8 @@ export function __setPlatformForTest(value: NodeJS.Platform | null): void {
   platformOverride = value;
 }
 
-function platform(): NodeJS.Platform {
+/** The platform the shell helpers act for (tests can override it). */
+export function platform(): NodeJS.Platform {
   return platformOverride ?? process.platform;
 }
 
@@ -37,29 +39,36 @@ function platform(): NodeJS.Platform {
  * running shell/platform isn't one we know how to write an alias for.
  */
 export function detectShellTarget(): ShellTarget | null {
-  const home = userHome();
-
   // A POSIX $SHELL wins even on Windows (Git Bash / MSYS set it); PowerShell
   // is the fallback there when $SHELL is unset or unknown.
   const name = basename(process.env.SHELL ?? "").toLowerCase();
-  if (name === "zsh") return { shell: "zsh", file: join(home, ".zshrc") };
-  if (name === "fish") {
-    return { shell: "fish", file: join(home, ".config", "fish", "conf.d", "chargebee.fish") };
-  }
-  if (name === "bash") {
-    const bashrc = join(home, ".bashrc");
-    if (platform() !== "darwin" || existsSync(bashrc)) return { shell: "bash", file: bashrc };
-    // macOS Terminal opens a login shell, which reads only the first existing
-    // one of these, so write to that file rather than shadowing it with a new one.
-    for (const candidate of [".bash_profile", ".bash_login", ".profile"]) {
-      const file = join(home, candidate);
-      if (existsSync(file)) return { shell: "bash", file };
-    }
-    return { shell: "bash", file: join(home, ".bash_profile") };
-  }
-
-  if (platform() === "win32") return { shell: "powershell", file: powershellProfile(home) };
+  if (name === "zsh" || name === "fish" || name === "bash") return shellTargetFor(name);
+  if (platform() === "win32") return shellTargetFor("powershell");
   return null;
+}
+
+/** The startup file `shell` reads, chosen the same way whether or not it is the running shell. */
+export function shellTargetFor(shell: ShellId): ShellTarget {
+  const home = userHome();
+  switch (shell) {
+    case "zsh":
+      return { shell, file: join(home, ".zshrc") };
+    case "fish":
+      return { shell, file: join(home, ".config", "fish", "conf.d", "chargebee.fish") };
+    case "bash": {
+      const bashrc = join(home, ".bashrc");
+      if (platform() !== "darwin" || existsSync(bashrc)) return { shell, file: bashrc };
+      // macOS Terminal opens a login shell, which reads only the first existing
+      // one of these, so write to that file rather than shadowing it with a new one.
+      for (const candidate of [".bash_profile", ".bash_login", ".profile"]) {
+        const file = join(home, candidate);
+        if (existsSync(file)) return { shell, file };
+      }
+      return { shell, file: join(home, ".bash_profile") };
+    }
+    case "powershell":
+      return { shell, file: powershellProfile(home) };
+  }
 }
 
 /**
@@ -70,6 +79,11 @@ export function detectShellTarget(): ShellTarget | null {
  */
 function powershellProfile(home: string): string {
   const explicit = process.env.CHARGEBEE_CLI_POWERSHELL_PROFILE;
+  if (platform() !== "win32") {
+    // PowerShell 7 on macOS/Linux keeps its profile under ~/.config/powershell.
+    if (explicit && explicit.startsWith("/")) return explicit;
+    return join(home, ".config", "powershell", "Microsoft.PowerShell_profile.ps1");
+  }
   if (explicit && win32.isAbsolute(explicit)) return explicit;
   const pwshDir = join(home, "Documents", "PowerShell");
   if (pwshOnPath() || existsSync(pwshDir)) {
@@ -106,14 +120,6 @@ function binaryPath(): string {
   const execName = basename(process.execPath).toLowerCase();
   if (execName.includes("node") || execName.includes("bun")) return "chargebee";
   return process.execPath;
-}
-
-function shellQuote(value: string): string {
-  return `'${value.replace(/'/g, "'\\''")}'`;
-}
-
-function powershellQuote(value: string): string {
-  return `'${value.replace(/'/g, "''")}'`;
 }
 
 function renderAliasLine(shell: ShellId, name: string, bin: string): string {
@@ -165,52 +171,9 @@ function printUnsupportedShell(name: string): void {
   humanLog(`  Add this to your shell's config yourself: ${manualInstructions(name)}`);
 }
 
-function sourceHint(shell: ShellId, file: string): string {
+export function sourceHint(shell: ShellId, file: string): string {
   if (shell === "powershell") return `. "${file}"  (or open a new PowerShell window)`;
   return `source ${file}  (or open a new terminal)`;
-}
-
-function detectEol(content: string): "\r\n" | "\n" {
-  return content.includes("\r\n") ? "\r\n" : "\n";
-}
-
-/**
- * The file's content, or null when it does not exist. Any other read failure
- * (permissions, I/O) propagates so callers never mistake an unreadable file
- * for an empty one and overwrite it.
- */
-async function readIfExists(file: string): Promise<string | null> {
-  const { readFile } = await import("node:fs/promises");
-  try {
-    return await readFile(file, "utf-8");
-  } catch (err) {
-    const code = (err as NodeJS.ErrnoException).code;
-    if (code === "ENOENT" || code === "ENOTDIR") return null;
-    throw new Error(`Cannot read ${file}: ${(err as Error).message}`);
-  }
-}
-
-/** Copy the pre-existing file to `<file>.chargebee-cli.bak`, once, before the first edit. */
-async function backupOnce(file: string, content: string): Promise<void> {
-  const backupPath = `${file}.chargebee-cli.bak`;
-  if (existsSync(backupPath)) return;
-  const { writeFile } = await import("node:fs/promises");
-  await writeFile(backupPath, content, "utf-8");
-}
-
-/** Write via a temp file + rename in the same directory, preserving the original mode. */
-async function atomicWrite(file: string, content: string): Promise<void> {
-  const { chmod, mkdir, rename, stat, writeFile } = await import("node:fs/promises");
-  await mkdir(dirname(file), { recursive: true });
-  const tmp = `${file}.chargebee-cli.tmp-${process.pid}-${Date.now()}`;
-  await writeFile(tmp, content, "utf-8");
-  try {
-    const { mode } = await stat(file);
-    await chmod(tmp, mode & 0o777);
-  } catch {
-    // No pre-existing file to match the mode of.
-  }
-  await rename(tmp, file);
 }
 
 export function validateAliasName(name: string): void {

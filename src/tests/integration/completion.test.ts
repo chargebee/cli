@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -159,8 +159,12 @@ describe("shell completion", () => {
     it("completes open shortcuts, alias actions and completion shells", () => {
       expect(values("open", "coupo")).toContain("coupons");
       expect(values("alias", "")).toEqual(["set", "remove", "show"]);
-      expect(values("completion", "")).toEqual(["zsh", "bash", "fish", "powershell"]);
+      // Subcommands and the command's own [shell] argument together; refresh is hidden.
+      expect(values("completion", "")).toEqual(["install", "remove", "zsh", "bash", "fish", "powershell"]);
+      expect(values("completion", "re")).toEqual(["remove"]);
       expect(values("completion", "zsh", "")).toEqual([]);
+      expect(values("completion", "install", "--shell", "f")).toEqual(["fish"]);
+      expect(values("completion", "remove", "--")).toContain("--shell");
     });
 
     it("offers nothing for free-form arguments and after --", () => {
@@ -345,6 +349,101 @@ describe("shell completion", () => {
       const undetected = await runCli(["completion"]);
       expect(undetected.exitCode).toBe(1);
       expect(undetected.stderr).toContain("Could not detect your shell");
+    });
+
+    describe("install, remove and refresh", () => {
+      let home: string;
+
+      beforeEach(() => {
+        home = mkdtempSync(join(tmpdir(), "cb-completion-home-"));
+        env.set("HOME", home);
+        env.set("SHELL", "/bin/zsh");
+      });
+
+      afterEach(() => {
+        rmSync(home, { recursive: true, force: true });
+      });
+
+      it("installs, reports, refreshes and removes, as text and as JSON", async () => {
+        const installed = await runCli(["completion", "install"]);
+        expect(installed.exitCode).toBe(0);
+        expect(installed.stdout).toContain("Turned on Tab completion for zsh");
+
+        const again = await runCli(["--json", "completion", "install"]);
+        expect(JSON.parse(again.stdout)).toMatchObject({ shell: "zsh", changed: false });
+
+        const refreshed = await runCli(["--json", "completion", "refresh"]);
+        expect(JSON.parse(refreshed.stdout).refreshed).toEqual([
+          { shell: "zsh", file: join(home, ".chargebee", "cli", "completion", "_chargebee"), changed: false },
+        ]);
+
+        const removed = await runCli(["completion", "remove", "--shell", "zsh"]);
+        expect(removed.exitCode).toBe(0);
+        expect(removed.stdout).toContain("Turned off Tab completion for zsh");
+        expect(readFileSync(join(home, ".zshrc"), "utf8")).toBe("");
+      });
+
+      it("rejects an unknown --shell", async () => {
+        const { exitCode, stderr } = await runCli(["completion", "install", "--shell", "tcsh"]);
+        expect(exitCode).not.toBe(0);
+        expect(stderr).toContain("tcsh");
+      });
+
+      it("keeps refresh out of help", async () => {
+        const { stdout } = await runCli(["completion", "--help"]);
+        expect(stdout).toContain("install");
+        expect(stdout).not.toContain("refresh");
+      });
+
+      const zsh = process.platform === "win32" ? null : spawnSync("zsh", ["--version"]).status === 0 ? "zsh" : null;
+
+      /** An interactive zsh that reads only this test's .zshrc; prints what Tab would call for chargebee. */
+      function zshCompleter(rcPrefix: string): { out: string; err: string } {
+        const rc = join(home, ".zshrc");
+        writeFileSync(rc, rcPrefix + readFileSync(rc, "utf8"));
+        const out = spawnSync(zsh!, ["-i", "-c", "print -r -- ${_comps[chargebee]:-none}"], {
+          env: { PATH: process.env.PATH, HOME: home, ZDOTDIR: home, TERM: "dumb" },
+          encoding: "utf8",
+          timeout: 20_000,
+        });
+        return { out: out.stdout.trim(), err: out.stderr };
+      }
+
+      it.skipIf(!zsh)("zsh: works with no compinit, with compinit run first, and is silent once the script is gone", async () => {
+        await runCli(["completion", "install"]);
+
+        // Stock zsh (macOS default): nothing ran compinit, so the line starts it.
+        const plain = zshCompleter("");
+        expect(plain.out).toBe("_chargebee");
+        expect(plain.err).not.toContain("compdef");
+
+        // oh-my-zsh, prezto or the user's own compinit before our line: the script is sourced.
+        const prepared = zshCompleter("autoload -Uz compinit && compinit -i\n");
+        expect(prepared.out).toBe("_chargebee");
+        expect(prepared.err).toBe("");
+
+        rmSync(join(home, ".chargebee", "cli", "completion"), { recursive: true });
+        const gone = zshCompleter("");
+        expect(gone.err).toBe("");
+      });
+
+      const bash = process.platform === "win32" ? null : spawnSync("bash", ["--version"]).status === 0 ? "bash" : null;
+
+      it.skipIf(!bash)("bash: the startup line registers the completer, and is silent once the script is gone", async () => {
+        env.set("SHELL", "/bin/bash");
+        writeFileSync(join(home, ".bashrc"), "");
+        await runCli(["completion", "install"]);
+        const run = () =>
+          spawnSync(bash!, ["--rcfile", join(home, ".bashrc"), "-i", "-c", "complete -p chargebee cb"], {
+            env: { PATH: process.env.PATH, HOME: home, TERM: "dumb" },
+            encoding: "utf8",
+            timeout: 20_000,
+          });
+        expect(run().stdout).toContain("complete -o nospace -F __chargebee_complete chargebee");
+        expect(run().stdout).toContain("__chargebee_complete cb");
+        rmSync(join(home, ".chargebee", "cli", "completion"), { recursive: true });
+        expect(run().stderr).not.toContain("chargebee.bash");
+      });
     });
 
     it("returns the script as JSON with --json", async () => {
