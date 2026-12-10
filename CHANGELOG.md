@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.5.8](https://github.com/chargebee/cli/compare/v1.5.7...v1.5.8) (2026-12-10)
+
+
+### Bug Fixes
+
+* **cli:** add shell completion ([b139c38](https://github.com/chargebee/cli/commit/b139c386fc9a7b1ecaaf377f77823fe60eaa3922))
+* **cli:** edit the startup file the shell really reads ([b45dc95](https://github.com/chargebee/cli/commit/b45dc953986a6c1f882f9e6fcc949186ed72a376))
+* **cli:** harden completion scripts against typed text and --option= words ([c72fe1f](https://github.com/chargebee/cli/commit/c72fe1f0c2980639ae4c4daac34d3536eac15e22))
+* **cli:** install Tab completion and keep it current ([cda6a33](https://github.com/chargebee/cli/commit/cda6a33dc5b5416a0ed4ab86d41acaf9f93da36a))
+* **cli:** match only a real source of ~/.bashrc, and drop partial backups ([7d22715](https://github.com/chargebee/cli/commit/7d2271551ca44c8fbaaaaec4c490b5ed5c4af818))
+* **cli:** never delete an existing backup when its open fails ([5d30a11](https://github.com/chargebee/cli/commit/5d30a111e486f2f17cd338c25d76da8bae663115))
+
 ## [1.5.7](https://github.com/chargebee/cli/compare/v1.5.6...v1.5.7) (2026-12-08)
 
 
