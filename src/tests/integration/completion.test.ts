@@ -356,7 +356,7 @@ describe("shell completion", () => {
 
       beforeEach(() => {
         home = mkdtempSync(join(tmpdir(), "cb-completion-home-"));
-        env.set("HOME", home);
+        env.setHome(home);
         env.set("SHELL", "/bin/zsh");
       });
 
@@ -432,9 +432,10 @@ describe("shell completion", () => {
       it.skipIf(!bash)("bash: the startup line registers the completer, and is silent once the script is gone", async () => {
         env.set("SHELL", "/bin/bash");
         writeFileSync(join(home, ".bashrc"), "");
-        await runCli(["completion", "install"]);
+        // ~/.bashrc on Linux; on macOS the login file, as ~/.bash_profile does not load ~/.bashrc here.
+        const { profile } = JSON.parse((await runCli(["--json", "completion", "install"])).stdout) as { profile: string };
         const run = () =>
-          spawnSync(bash!, ["--rcfile", join(home, ".bashrc"), "-i", "-c", "complete -p chargebee cb"], {
+          spawnSync(bash!, ["--rcfile", profile, "-i", "-c", "complete -p chargebee cb"], {
             env: { PATH: process.env.PATH, HOME: home, TERM: "dumb" },
             encoding: "utf8",
             timeout: 20_000,

@@ -63,7 +63,7 @@ chargebee completion install   # turn it on for your shell
 chargebee completion remove    # turn it off
 ```
 
-The installers and `chargebee auth add` offer to turn it on. `completion install` writes the script to `~/.chargebee/cli/completion/` (fish: `~/.config/fish/completions/`) and adds one line, marked `# chargebee-cli completion`, to your shell's startup file: `~/.zshrc`, `~/.bashrc` (or `~/.bash_profile` on macOS), or your PowerShell profile. Fish needs no line. Open a new terminal, or `source` that file, to start using it. In zsh, the line also turns on zsh's completion system (`compinit`) if nothing else has.
+The installers and `chargebee auth add` offer to turn it on. `completion install` writes the script to `~/.chargebee/cli/completion/` (fish: `~/.config/fish/completions/`) and adds one line, marked `# chargebee-cli completion`, to your shell's startup file: `~/.zshrc`, `~/.bashrc` (or `~/.bash_profile` on macOS), or your PowerShell profile. It follows `ZDOTDIR` and `XDG_CONFIG_HOME` when you set them, and edits a symlinked startup file through its link. Fish needs no line. Open a new terminal, or `source` that file, to start using it. In zsh, the line also turns on zsh's completion system (`compinit`) if nothing else has.
 
 Each Tab asks the installed CLI, so completions always match your version. `chargebee update`, the installers, and `npm install -g` also refresh the installed script.
 

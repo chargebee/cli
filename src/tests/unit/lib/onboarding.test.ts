@@ -81,7 +81,7 @@ describe("maybeOfferOnboarding", () => {
     dir = mkdtempSync(join(tmpdir(), "cb-onboard-run-"));
     home = mkdtempSync(join(tmpdir(), "cb-onboard-home-"));
     env.set("CHARGEBEE_CONFIG_DIR", dir);
-    env.set("HOME", home);
+    env.setHome(home);
     env.set("SHELL", "/bin/zsh");
     env.set("CI", undefined);
     env.set(NO_ONBOARDING_ENV, undefined);

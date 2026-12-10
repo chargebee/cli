@@ -788,7 +788,7 @@ describe("interactive auth add onboarding", () => {
 
   beforeEach(() => {
     home = mkdtempSync(join(tmpdir(), "cb-onboard-home-"));
-    env.set("HOME", home);
+    env.setHome(home);
     env.set("SHELL", "/bin/zsh");
     env.set("CI", undefined);
     env.set("CHARGEBEE_CLI_NO_ONBOARDING", undefined);

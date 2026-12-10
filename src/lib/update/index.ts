@@ -585,6 +585,10 @@ export function updateNpm(
  * when none are installed or the call fails; the update already succeeded.
  * Telemetry is off for the call so it neither records an event nor uses up
  * the first-run notice.
+ *
+ * Both installs replace this process's own files in place, so run those
+ * directly: the binary, or this runtime with this script. A `chargebee`
+ * looked up on PATH could be an older copy that would write older scripts.
  */
 export function refreshCompletionAfterUpdate(method: PublicInstallMethod): void {
   const args = ["completion", "refresh", "--json"];
@@ -595,7 +599,10 @@ export function refreshCompletionAfterUpdate(method: PublicInstallMethod): void 
   };
   let shells: string[];
   try {
-    const result = method === "github" ? spawnSyncImpl(execPath(), args, opts) : spawnShim("chargebee", args, opts);
+    const entry = process.argv[1];
+    const prefix = method === "github" ? [] : entry ? [entry] : null;
+    if (!prefix) return;
+    const result = spawnSyncImpl(execPath(), [...prefix, ...args], opts);
     if (result.error || result.status !== 0) return;
     const parsed = JSON.parse(String(result.stdout)) as { refreshed?: Array<{ shell?: unknown }> };
     shells = [...new Set((parsed.refreshed ?? []).map((r) => String(r.shell)))];

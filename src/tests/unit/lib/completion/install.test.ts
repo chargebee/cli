@@ -28,7 +28,7 @@ const ownedLines = (file: string) => read(file).split(/\r?\n/).filter((l) => l.i
 
 beforeEach(() => {
   home = mkdtempSync(join(tmpdir(), "cb-completion-install-"));
-  env.set("HOME", home);
+  env.setHome(home);
   env.set("SHELL", "/bin/zsh");
   env.set("CHARGEBEE_CLI_POWERSHELL_PROFILE", undefined);
   __setPlatformForTest("linux");
@@ -150,6 +150,49 @@ describe("installCompletion", () => {
   it("PowerShell 7 on macOS/Linux: uses ~/.config/powershell", async () => {
     const result = await installCompletion("powershell");
     expect(result?.profile).toBe(join(home, ".config", "powershell", "Microsoft.PowerShell_profile.ps1"));
+  });
+
+  it("zsh with ZDOTDIR: edits $ZDOTDIR/.zshrc, and remove finds it there", async () => {
+    const zdot = join(home, ".config", "zsh");
+    env.set("ZDOTDIR", zdot);
+    const result = await installCompletion();
+    expect(result?.profile).toBe(join(zdot, ".zshrc"));
+    expect(ownedLines(join(zdot, ".zshrc"))).toHaveLength(1);
+    expect(existsSync(join(home, ".zshrc"))).toBe(false);
+
+    await removeCompletion();
+    expect(ownedLines(join(zdot, ".zshrc"))).toHaveLength(0);
+  });
+
+  it("fish with XDG_CONFIG_HOME: writes, refreshes and removes under it", async () => {
+    env.set("SHELL", "/usr/bin/fish");
+    env.set("XDG_CONFIG_HOME", join(home, "xdg"));
+    const xdgFish = join(home, "xdg", "fish", "completions");
+    await installCompletion();
+    expect(existsSync(join(xdgFish, "chargebee.fish"))).toBe(true);
+    expect(existsSync(join(xdgFish, "cb.fish"))).toBe(true);
+    expect(existsSync(fishDir())).toBe(false);
+
+    writeFileSync(join(xdgFish, "cb.fish"), "# chargebee-cli completion script (stale)\n");
+    const refreshed = await refreshCompletion();
+    expect(refreshed.find((r) => r.file === join(xdgFish, "cb.fish"))?.changed).toBe(true);
+
+    await removeCompletion();
+    expect(existsSync(join(xdgFish, "chargebee.fish"))).toBe(false);
+  });
+
+  it("macOS bash: remove clears the line from both ~/.bashrc and the login file", async () => {
+    __setPlatformForTest("darwin");
+    writeFileSync(join(home, ".bash_profile"), "export PATH=/x:$PATH\n");
+    const result = await installCompletion("bash");
+    expect(result?.profile).toBe(join(home, ".bash_profile"));
+    // An earlier rule put the line in ~/.bashrc.
+    writeFileSync(join(home, ".bashrc"), `${startupLine("bash", result!.script)!}\n`);
+
+    await removeCompletion("bash");
+    expect(ownedLines(join(home, ".bash_profile"))).toHaveLength(0);
+    expect(ownedLines(join(home, ".bashrc"))).toHaveLength(0);
+    expect(logs.join("\n")).toContain(`Removed its line from: ${join(home, ".bashrc")}`);
   });
 
   it("--shell wins over $SHELL and an unknown shell is refused", async () => {
