@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import {
   chmodSync,
   lstatSync,
@@ -12,6 +12,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from "node:fs";
+import * as fsPromises from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -93,6 +94,25 @@ describe.if(posix)("copies of a startup file are never readable by others", () =
     await backupOnce(rc, "first\n");
     await backupOnce(rc, "second\n");
     expect(readFileSync(`${rc}.chargebee-cli.bak`, "utf8")).toBe("first\n");
+  });
+
+  it("drops a backup whose write failed partway, so the next run writes a whole one", async () => {
+    const rc = join(home, ".bashrc");
+    const content = "export A=1\n".repeat(100);
+    // As when the disk fills up: the file is created, half written, then the write fails.
+    const failing = spyOn(fsPromises, "writeFile").mockImplementationOnce(async (path) => {
+      writeFileSync(String(path), content.slice(0, 500));
+      throw Object.assign(new Error("EFBIG: file too large"), { code: "EFBIG" });
+    });
+    try {
+      await expect(backupOnce(rc, content)).rejects.toThrow("EFBIG");
+    } finally {
+      failing.mockRestore();
+    }
+    expect(readdirSync(home)).toEqual([]);
+
+    await backupOnce(rc, content);
+    expect(readFileSync(`${rc}.chargebee-cli.bak`, "utf8")).toBe(content);
   });
 
   it("reports a backup it cannot write", async () => {

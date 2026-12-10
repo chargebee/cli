@@ -87,12 +87,21 @@ function bashLoginFile(home: string): string {
   return existing ?? join(home, ".bash_profile");
 }
 
-/** True when `file` mentions ~/.bashrc outside a comment, the usual `. ~/.bashrc` / `source ~/.bashrc`. */
+/**
+ * `. ~/.bashrc` or `source ~/.bashrc` (also `$HOME/.bashrc`, `${HOME}/.bashrc`,
+ * quoted or not) as a whole command word, so `~/.bashrc.local` does not count.
+ */
+const SOURCES_BASHRC = /(?:^|[\s;&|({])(?:\.|source)\s+["']?(?:~|\$HOME|\$\{HOME\})\/\.bashrc["']?(?=$|[\s;&|)}])/;
+
+/**
+ * True when `file` loads ~/.bashrc. Missing an unusual form only puts the line
+ * in the login file, which login shells still read; a false match would not.
+ */
 function loadsBashrc(file: string): boolean {
   try {
     return readFileSync(file, "utf-8")
       .split(/\r?\n/)
-      .some((line) => /\.bashrc\b/.test(line.replace(/#.*/, "")));
+      .some((line) => SOURCES_BASHRC.test(line.replace(/(^|\s)#.*/, "$1")));
   } catch {
     return false;
   }

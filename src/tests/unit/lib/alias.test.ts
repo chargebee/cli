@@ -164,6 +164,31 @@ describe("detectShellTarget", () => {
     });
   }
 
+  // Only a `.`/`source` of ~/.bashrc itself counts: a false match would put the
+  // line where a login shell never reads it.
+  const sourcesBashrc: Array<[string, boolean]> = [
+    ["source ~/.bashrc", true],
+    ['if [ -f "$HOME/.bashrc" ]; then . "$HOME/.bashrc"; fi', true],
+    ["[[ -r ~/.bashrc ]] && source ~/.bashrc", true],
+    ['. "${HOME}/.bashrc"', true],
+    ["  . $HOME/.bashrc  # load it", true],
+    ["test -f ~/.bashrc && { . ~/.bashrc; }", true],
+    [". ~/.bashrc.local", false],
+    ["source ~/.bashrc.d/aliases.sh", false],
+    ['echo "edit your .bashrc"', false],
+    ['BASHRC=~/.bashrc; . "$BASHRC"', false],
+  ];
+
+  for (const [line, loads] of sourcesBashrc) {
+    it(`macOS bash: \`${line}\` in ~/.bash_profile ${loads ? "loads" : "does not load"} ~/.bashrc`, () => {
+      env.set("SHELL", "/bin/bash");
+      __setPlatformForTest("darwin");
+      writeFileSync(join(home, ".bashrc"), "");
+      writeFileSync(join(home, ".bash_profile"), `export X=1\n${line}\n`);
+      expect(detectShellTarget()?.file).toBe(join(home, loads ? ".bashrc" : ".bash_profile"));
+    });
+  }
+
   it("macOS bash: treats an unreadable login file as not loading ~/.bashrc", () => {
     env.set("SHELL", "/bin/bash");
     __setPlatformForTest("darwin");
