@@ -42,11 +42,16 @@ export async function readIfExists(file: string): Promise<string | null> {
  * first edit. Owner-only: the file may hold secrets (exported tokens).
  */
 export async function backupOnce(file: string, content: string): Promise<void> {
-  const { writeFile } = await import("node:fs/promises");
+  const { rm, writeFile } = await import("node:fs/promises");
+  const backup = `${file}.chargebee-cli.bak`;
   try {
-    await writeFile(`${file}.chargebee-cli.bak`, content, { encoding: "utf-8", mode: 0o600, flag: "wx" });
+    await writeFile(backup, content, { encoding: "utf-8", mode: 0o600, flag: "wx" });
   } catch (err) {
-    if ((err as NodeJS.ErrnoException).code !== "EEXIST") throw err;
+    if ((err as NodeJS.ErrnoException).code === "EEXIST") return;
+    // "wx" means any other failure left at most a file this call created: drop
+    // it, so a partial copy is never kept as the backup on the next run.
+    await rm(backup, { force: true });
+    throw err;
   }
 }
 
