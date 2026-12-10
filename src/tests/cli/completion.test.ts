@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -47,4 +47,49 @@ describe("completion requests (artifact)", () => {
     expect(stderr).toBe("");
     expect(stdout).toBe(":4");
   });
+});
+
+describe("completion install / refresh / remove (artifact)", () => {
+  let root: string;
+
+  beforeEach(() => {
+    root = mkdtempSync(join(tmpdir(), "cb-completion-setup-"));
+    mkdirSync(join(root, "home"));
+  });
+
+  afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+  for (const shell of ["zsh", "bash", "fish", "powershell"]) {
+    it(`${shell}: writes the script and its startup line, refreshes it, and removes both`, async () => {
+      const home = join(root, "home");
+      const opts = {
+        configDir: join(root, "config"),
+        // HOME wins over the OS home on every platform; the profile path is the one PowerShell's installer would pass.
+        extraEnv: {
+          HOME: home,
+          CHARGEBEE_CLI_TELEMETRY: "0",
+          CHARGEBEE_CLI_POWERSHELL_PROFILE: join(home, "Documents", "PowerShell", "Microsoft.PowerShell_profile.ps1"),
+        },
+      };
+
+      const installed = await spawnCli(["--json", "completion", "install", "--shell", shell], opts);
+      expect(installed.exitCode).toBe(0);
+      const result = JSON.parse(installed.stdout) as { script: string; profile: string | null; changed: boolean };
+      expect(result.changed).toBe(true);
+      expect(result.script.startsWith(home)).toBe(true);
+      expect(readFileSync(result.script, "utf8")).toContain("# chargebee-cli completion script");
+      if (shell === "fish") expect(result.profile).toBeNull();
+      else expect(readFileSync(result.profile!, "utf8")).toContain("# chargebee-cli completion");
+
+      writeFileSync(result.script, "# chargebee-cli completion script: old copy\n");
+      const refreshed = await spawnCli(["--json", "completion", "refresh"], opts);
+      expect(JSON.parse(refreshed.stdout).refreshed[0]).toEqual({ shell, file: result.script, changed: true });
+      expect(readFileSync(result.script, "utf8")).toContain("complete");
+
+      const removed = await spawnCli(["completion", "remove", "--shell", shell], opts);
+      expect(removed.exitCode).toBe(0);
+      expect(existsSync(result.script)).toBe(false);
+      if (result.profile) expect(readFileSync(result.profile, "utf8")).not.toContain("# chargebee-cli completion");
+    });
+  }
 });

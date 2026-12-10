@@ -629,6 +629,35 @@ describe("update action (mocked spawn + fetch)", () => {
       expect(readInstallMethod()).toBe("npm");
     });
 
+    it("has the new CLI refresh installed completion scripts, with telemetry off", async () => {
+      stubSpawn((_cmd, args) =>
+        args[0] === "completion"
+          ? { stdout: JSON.stringify({ refreshed: [{ shell: "zsh", file: "/h/_chargebee", changed: true }] }) }
+          : {},
+      );
+      await runUpdate();
+      const call = spawned.find((s) => s.args[0] === "completion");
+      expect(call?.cmd).toMatch(/^chargebee(\.cmd)?$/);
+      expect(call?.args).toEqual(["completion", "refresh", "--json"]);
+      expect((call?.opts.env as NodeJS.ProcessEnv).CHARGEBEE_CLI_TELEMETRY).toBe("0");
+      expect(logs.join("\n")).toContain("Refreshed Tab completion for zsh");
+    });
+
+    it("says nothing about completion when none is installed or the refresh fails", async () => {
+      for (const result of [
+        { stdout: JSON.stringify({ refreshed: [] }) },
+        { status: 1, stdout: "" },
+        { stdout: "not json" },
+        { error: new Error("spawn ENOENT") },
+      ]) {
+        logs = [];
+        stubSpawn((_cmd, args) => (args[0] === "completion" ? result : {}));
+        await runUpdate();
+        expect(logs.join("\n")).toContain("Updated:");
+        expect(logs.join("\n")).not.toContain("Tab completion");
+      }
+    });
+
     it("current beta → newest stable ⇒ @latest (no beta lock-in after GA)", async () => {
       stubFetch([
         { tag_name: "v1.1.0", prerelease: false },
@@ -779,6 +808,19 @@ describe("update action (mocked spawn + fetch)", () => {
         expect(fetched.some((f) => f.url.includes("/releases/download/"))).toBe(false);
         expect(logs.join("\n")).toContain("JavaScript runtime");
       }
+    });
+
+    it("has the replaced binary, not this process, refresh installed completion scripts", async () => {
+      stubSpawn((_cmd, args) =>
+        args[0] === "completion"
+          ? { stdout: JSON.stringify({ refreshed: [{ shell: "fish", file: "/h/a.fish" }, { shell: "fish", file: "/h/cb.fish" }] }) }
+          : {},
+      );
+      await runUpdate();
+      const call = spawned.find((s) => s.args[0] === "completion");
+      expect(call?.cmd).toBe(execPath);
+      expect(logs.join("\n")).toContain("Refreshed Tab completion for fish");
+      expect(logs.join("\n")).not.toContain("fish, fish");
     });
 
     it("downloads the exact tag's asset and atomically replaces the running binary", async () => {

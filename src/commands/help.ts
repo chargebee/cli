@@ -46,7 +46,7 @@ export function renderHelp(program: Command, _version: string): string {
   lines.push("");
 
   lines.push(sectionTitle("MORE"));
-  for (const cmd of orderedGroup(program, "more", ["open", "update", "feedback", "alias", "telemetry"])) {
+  for (const cmd of orderedGroup(program, "more", ["open", "update", "feedback", "alias", "completion", "telemetry"])) {
     lines.push(`  ${cmd.name().padEnd(nameW)} ${cmd.description()}`);
   }
   lines.push("");

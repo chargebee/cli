@@ -121,12 +121,17 @@ onboarding_prompt_yn() {
   [[ -z "$reply" || "$reply" == "y" || "$reply" == "yes" ]]
 }
 
+# $1: 1 when the installed release has `chargebee completion`.
 print_onboarding_hints() {
   echo ""
   echo "  Using an AI agent? Install the Chargebee CLI skill:"
   echo "    chargebee skills add"
   echo "  Prefer a shorter command?"
   echo "    chargebee alias set"
+  if [[ "${1:-0}" == 1 ]]; then
+    echo "  Tab completion for chargebee commands:"
+    echo "    chargebee completion install"
+  fi
 }
 
 # Everything below runs only once the whole script (through the final
@@ -330,6 +335,17 @@ main() {
 
   local CHARGEBEE="$BIN_DIR/$BIN_NAME"
 
+  # Rewrite Tab completion scripts the user turned on earlier with this
+  # release's (an update must not leave an old copy behind). It writes no new
+  # file and edits no startup file. Success also says this release has
+  # `completion`: main's installer can install an older pinned tag. Telemetry
+  # is off so this call neither records an event nor uses up the CLI's
+  # first-run notice.
+  local HAS_COMPLETION=0
+  if run_as_target_user env CHARGEBEE_CLI_TELEMETRY=0 "$CHARGEBEE" completion refresh >/dev/null 2>&1; then
+    HAS_COMPLETION=1
+  fi
+
   if onboarding_can_prompt; then
     # main's installer can install an older release (including a pinned tag).
     # Select flags from the installed binary, not the installer's version.
@@ -351,10 +367,17 @@ main() {
     else
       echo "  Later: chargebee alias set"
     fi
+    if [[ "$HAS_COMPLETION" == 1 ]]; then
+      if onboarding_prompt_yn "Turn on Tab completion for chargebee commands?"; then
+        run_as_target_user "$CHARGEBEE" completion install || true
+      else
+        echo "  Later: chargebee completion install"
+      fi
+    fi
     (mkdir -p -m 0700 "$MARKER_DIR" && printf '%s\n' '{"offered":true}' > "$MARKER_DIR/onboarding.json") || true
     own_as_target_user "$MARKER_ROOT"
   else
-    print_onboarding_hints
+    print_onboarding_hints "$HAS_COMPLETION"
   fi
 
   echo ""

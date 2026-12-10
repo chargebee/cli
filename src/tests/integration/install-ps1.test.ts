@@ -10,6 +10,19 @@ import { join } from "node:path";
 const src = readFileSync(join(import.meta.dir, "../../../install.ps1"), "utf8");
 
 describe("install.ps1", () => {
+  it("refreshes installed completion scripts and offers completion only when the release has it", () => {
+    const refresh = src.indexOf("& $dest completion refresh *> $null");
+    const offers = src.indexOf("if (Test-OnboardingPrompt)");
+    expect(refresh).toBeGreaterThan(src.indexOf("Copy-Item -LiteralPath $tmp -Destination $dest"));
+    expect(offers).toBeGreaterThan(refresh);
+    expect(src).toContain('$env:CHARGEBEE_CLI_TELEMETRY = "0"');
+    expect(src).toContain("$env:CHARGEBEE_CLI_TELEMETRY = $prevTelemetryEnv");
+    expect(src).toContain('Read-YesNo "Turn on Tab completion for chargebee commands?"');
+    expect(src).toContain("try { & $dest completion install } finally");
+    expect(src).toContain('Write-Host "  Later: chargebee completion install"');
+    expect(src).toContain('Write-Host "    chargebee completion install"');
+  });
+
   it("refuses to run off Windows before downloading", () => {
     const guard = src.indexOf("if (-not $onWindows)");
     const download = src.indexOf("Invoke-WebRequest");

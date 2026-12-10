@@ -27,6 +27,8 @@ export interface OnboardingResult {
   skill: boolean;
   /** True when the user accepted the alias confirm. */
   alias: boolean;
+  /** True when Tab completion was turned on. */
+  completion: boolean;
 }
 
 function envFlag(value: string | undefined): boolean {
@@ -59,7 +61,7 @@ export function markOnboardingOffered(): void {
 }
 
 /**
- * Whether the two post-install confirms may run.
+ * Whether the post-install confirms may run.
  * TTY + not CI; skip when install.sh (or a previous run) already asked.
  */
 export function shouldOfferOnboarding(opts: OnboardingGate = {}): boolean {
@@ -101,13 +103,15 @@ async function confirmOrCancel(message: string, initialValue: boolean): Promise<
   return result === true;
 }
 
-async function runOffers(): Promise<{ skill: boolean; alias: boolean }> {
+type Offers = Omit<OnboardingResult, "asked">;
+
+async function runOffers(): Promise<Offers> {
   const detected = detectAgents(userHome());
   const skillAnswer = await confirmOrCancel(
     "Install the Chargebee CLI skill for your coding agent?",
     detected.length > 0,
   );
-  if (skillAnswer === "cancel") return { skill: false, alias: false };
+  if (skillAnswer === "cancel") return { skill: false, alias: false, completion: false };
 
   let skill = false;
   if (skillAnswer) skill = await installSkillAtHome();
@@ -119,7 +123,7 @@ async function runOffers(): Promise<{ skill: boolean; alias: boolean }> {
       "Add a cb shortcut for the chargebee command?",
       true,
     );
-    if (aliasAnswer === "cancel") return { skill, alias: false };
+    if (aliasAnswer === "cancel") return { skill, alias: false, completion: false };
 
     if (aliasAnswer) {
       try {
@@ -133,15 +137,35 @@ async function runOffers(): Promise<{ skill: boolean; alias: boolean }> {
     }
   }
 
-  return { skill, alias };
+  const completion = await offerCompletion();
+  if (completion === "cancel") return { skill, alias, completion: false };
+  return { skill, alias, completion };
+}
+
+/** Same shells as the alias offer; the scripts also complete `cb`. */
+async function offerCompletion(): Promise<boolean | "cancel"> {
+  if (!isAliasSupported()) return false;
+  const answer = await confirmOrCancel("Turn on Tab completion for chargebee commands?", true);
+  if (answer === "cancel") return "cancel";
+  if (!answer) {
+    console.log("  Later: chargebee completion install");
+    return false;
+  }
+  try {
+    const { installCompletion } = await import("./completion/install.js");
+    return (await installCompletion()) !== null;
+  } catch (err) {
+    console.log(err instanceof Error ? err.message : String(err));
+    return false;
+  }
 }
 
 /**
- * Offer skill + `cb` alias once after interactive auth add.
+ * Offer skill, `cb` alias and Tab completion once after interactive auth add.
  * Always persists the marker after asking so we never nag.
  */
 export async function maybeOfferOnboarding(): Promise<OnboardingResult> {
-  const skipped: OnboardingResult = { asked: false, skill: false, alias: false };
+  const skipped: OnboardingResult = { asked: false, skill: false, alias: false, completion: false };
   if (!shouldOfferOnboarding()) return skipped;
   try {
     const result = await runOffers();

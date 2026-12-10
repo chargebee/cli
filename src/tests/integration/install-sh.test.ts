@@ -141,7 +141,7 @@ function runInstall(env: Record<string, string>, args: string[] = [], script = I
 describe.skipIf(process.platform === "win32")("install.sh onboarding compatibility", () => {
   for (const modern of [false, true]) {
     for (const force of [false, true]) {
-      it(`uses ${modern ? "global" : "legacy"} skills flags and ${force ? "forwards" : "does not enable"} alias force`, () => {
+      it(`uses ${modern ? "global" : "legacy"} skills flags, ${modern ? "offers" : "skips"} completion and ${force ? "forwards" : "does not enable"} alias force`, () => {
         const root = mkdtempSync(join(tmpdir(), "cb-onboarding-"));
         try {
           const home = join(root, "user home");
@@ -151,8 +151,12 @@ describe.skipIf(process.platform === "win32")("install.sh onboarding compatibili
           writeFileSync(binary, `#!/bin/bash
 if [[ "$1" == "--version" ]]; then echo 1.4.0-beta.3; exit 0; fi
 if [[ "$*" == "skills add --help" ]]; then echo '${modern ? "--global" : "--path <dir>"}'; exit 0; fi
-printf '<%s>' "$@" >> '${calls}'; printf '\\n' >> '${calls}'
+printf '<%s>' "$@" >> '${calls}'
+if [[ "$1" == completion && "$2" == refresh ]]; then printf '{telemetry=%s}' "$CHARGEBEE_CLI_TELEMETRY" >> '${calls}'; fi
+printf '\\n' >> '${calls}'
 if [[ "$1" == skills && "$3" != '${modern ? "--global" : "--path"}' ]]; then exit 1; fi
+# An older release has no completion command.
+if [[ "$1" == completion && ${modern ? "0" : "1"} == 1 ]]; then exit 1; fi
 `);
           chmodSync(binary, 0o755);
           const script = join(root, "install.sh");
@@ -171,8 +175,10 @@ main "$@"
           expect(result.exitCode).toBe(0);
           expect(result.stderr).toBe("");
           expect(readFileSync(calls, "utf8").split("\n")).toEqual([
+            "<completion><refresh>{telemetry=0}",
             modern ? "<skills><add><--global><--yes>" : `<skills><add><--path><${home}><--no-gitignore><--yes>`,
             force ? "<alias><set><--force>" : "<alias><set>",
+            ...(modern ? ["<completion><install>"] : []),
             "",
           ]);
         } finally {
@@ -180,6 +186,35 @@ main "$@"
         }
       });
     }
+  }
+
+  for (const hasCompletion of [true, false]) {
+    it(`${hasCompletion ? "refreshes completion and hints at it" : "leaves out the completion hint"} when it cannot ask`, () => {
+      const root = mkdtempSync(join(tmpdir(), "cb-onboarding-hints-"));
+      try {
+        const calls = join(root, "calls");
+        const binary = join(root, "fixture-cli");
+        writeFileSync(binary, `#!/bin/bash
+if [[ "$1" == "--version" ]]; then echo 1.5.8; exit 0; fi
+printf '<%s>' "$@" >> '${calls}'; printf '\\n' >> '${calls}'
+if [[ "$1" == completion ]]; then exit ${hasCompletion ? 0 : 1}; fi
+`);
+        chmodSync(binary, 0o755);
+        const result = runInstall({
+          HOME: root,
+          CHARGEBEE_CLI_INSTALL_FILE: binary,
+          CHARGEBEE_CLI_BIN_DIR: join(root, "bin"),
+          CHARGEBEE_CONFIG_DIR: join(root, "config"),
+        });
+        expect(result.exitCode).toBe(0);
+        // Not interactive (CI=1 in the hermetic env): only the refresh runs, nothing is installed.
+        expect(readFileSync(calls, "utf8")).toBe("<completion><refresh>\n");
+        expect(result.stdout.includes("chargebee completion install")).toBe(hasCompletion);
+        expect(result.stdout).toContain("chargebee alias set");
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    });
   }
 
   it("rejects unsupported installer flags before installing", () => {
@@ -874,7 +909,7 @@ pid, fd = pty.fork()
 if pid == 0:
     os.execv("/bin/bash", ["bash", "-c", 'curl -fsSL "file://$INSTALL_SCRIPT" | bash'])
 output = b""
-skill_answered = alias_answered = finished = False
+skill_answered = alias_answered = completion_answered = finished = False
 try:
     deadline = time.monotonic() + 20
     while time.monotonic() < deadline:
@@ -895,6 +930,9 @@ try:
             if not alias_answered and b"Add a cb shortcut for the chargebee command? [Y/n]" in output:
                 os.write(fd, b"n\\n")
                 alias_answered = True
+            if not completion_answered and b"Turn on Tab completion for chargebee commands? [Y/n]" in output:
+                os.write(fd, b"n\\n")
+                completion_answered = True
         done, status = os.waitpid(pid, os.WNOHANG)
         if done:
             finished = True
@@ -904,7 +942,7 @@ try:
         finished = bool(done)
     sys.stdout.buffer.write(output)
     assert finished, "Installer did not finish"
-    assert skill_answered and alias_answered, "Installer did not show both prompts"
+    assert skill_answered and alias_answered and completion_answered, "Installer did not show all three prompts"
     sys.exit(os.waitstatus_to_exitcode(status))
 finally:
     os.close(fd)
@@ -938,6 +976,7 @@ finally:
       } else {
         expect(readFileSync(marker, "utf8").trim()).toBe("skills add --global --yes");
       }
+      expect(proc.stdout.toString()).toContain("Later: chargebee completion install");
       expect(proc.stdout.toString()).toContain("Get started:");
     } finally {
       rmSync(root, { recursive: true, force: true });

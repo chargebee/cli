@@ -217,7 +217,9 @@ export function registerAuthCommand(program: Command): void {
         humanLog(`    Catalog : ${catalogLabel}`);
       }
 
-      const onboarding = interactive ? await maybeOfferOnboarding() : { asked: false, skill: false, alias: false };
+      const onboarding = interactive
+        ? await maybeOfferOnboarding()
+        : { asked: false, skill: false, alias: false, completion: false };
 
       humanLog();
       humanLog("  Next steps:");
@@ -230,6 +232,9 @@ export function registerAuthCommand(program: Command): void {
       }
       if (onboarding.asked && !onboarding.alias) {
         humanLog("    chargebee alias set                     # add a cb shortcut");
+      }
+      if (onboarding.asked && !onboarding.completion) {
+        humanLog("    chargebee completion install            # turn on Tab completion");
       }
     });
 

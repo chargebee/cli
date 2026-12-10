@@ -20,7 +20,7 @@ curl -fsSL https://raw.githubusercontent.com/chargebee/cli/main/install.sh | bas
 
 On musl-based Linux distributions, install the `libstdc++` and `libgcc` runtime libraries with your package manager first. On Alpine, run `apk add --no-cache libstdc++ libgcc`. The installer selects the musl build automatically; glibc-based distributions use the standard Linux build.
 
-The installer can also add the Chargebee skill for detected coding agents. To choose agents manually, decline the prompt and run:
+The installer can also add the Chargebee skill for detected coding agents, a `cb` shortcut, and [Tab completion](#tab-completion). To choose agents manually, decline the skill prompt and run:
 
 ```bash
 chargebee skills add --global --agent cursor
@@ -53,6 +53,21 @@ chargebee update
 ```
 
 Prebuilt binaries are available on the [Releases](https://github.com/chargebee/cli/releases) page.
+
+## Tab completion
+
+Press Tab to complete commands, operations, options, `-d` parameter names and values, and saved profile names in bash, zsh, fish, and PowerShell. The `cb` shortcut completes too.
+
+```bash
+chargebee completion install   # turn it on for your shell
+chargebee completion remove    # turn it off
+```
+
+The installers and `chargebee auth add` offer to turn it on. `completion install` writes the script to `~/.chargebee/cli/completion/` (fish: `~/.config/fish/completions/`) and adds one line, marked `# chargebee-cli completion`, to your shell's startup file: `~/.zshrc`, `~/.bashrc` (or `~/.bash_profile` on macOS), or your PowerShell profile. Fish needs no line. Open a new terminal, or `source` that file, to start using it. In zsh, the line also turns on zsh's completion system (`compinit`) if nothing else has.
+
+Each Tab asks the installed CLI, so completions always match your version. `chargebee update`, the installers, and `npm install -g` also refresh the installed script.
+
+To load the script yourself instead, print it with `chargebee completion <bash|zsh|fish|powershell>`.
 
 ## Configuration
 
@@ -142,6 +157,7 @@ In JSON mode, successful commands write JSON to stdout. Failures write a JSON er
 | `open` | Open Chargebee Dashboard pages. |
 | `feedback` | Share feedback about the CLI. |
 | `alias` | Configure a shell alias for `chargebee`. |
+| `completion` | Set up Tab completion for your shell. |
 | `update` | Update the CLI. |
 | `telemetry` | Manage CLI telemetry. |
 
@@ -257,7 +273,12 @@ Use `--global` for user-wide installation. See `chargebee skills --help` and `ch
 
 ## Uninstall
 
-Remove the CLI using the same installation method you used.
+Remove the CLI using the same installation method you used. If you turned them on, remove Tab completion and the `cb` shortcut first:
+
+```bash
+chargebee completion remove
+chargebee alias remove
+```
 
 **npm**
 
