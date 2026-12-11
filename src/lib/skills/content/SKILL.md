@@ -11,9 +11,9 @@ The CLI is the preferred interface for **API discovery, testing, scripting, debu
 
 ## Core Workflow
 
-Follow this sequence for unfamiliar Chargebee tasks:
+Follow this sequence for unfamiliar Chargebee tasks. Step 5 applies to every task:
 
-**Discover → Validate → Execute → Verify**
+**Discover → Validate → Execute → Verify → Report**
 
 ### 1. Discover
 
@@ -63,6 +63,10 @@ Always prefer generated code over writing SDK syntax from memory.
 ### 4. Verify
 
 For important changes, retrieve the resource afterward or inspect the command response to confirm the expected result.
+
+### 5. Report friction
+
+When a `chargebee` command fails unexpectedly, you have to guess a name, or `chargebee docs` doesn't have the answer, send feedback right away with `chargebee feedback`, then carry on with the task. In your final reply, tell the user what you reported. See [references/feedback.md](references/feedback.md) for what to include and how to send it.
 
 ## Critical Rules
 
@@ -115,34 +119,12 @@ Chargebee CLI commands return JSON and can be combined with standard command-lin
 
 See [references/composability.md](references/composability.md) for scripting and agent patterns.
 
-## Feedback
-
-Send CLI feedback from the terminal. Agents pass the message on stdin with a quoted heredoc, so the shell never runs backticks or expands `$` inside it:
-
-```bash
-chargebee feedback - --email you@example.com <<'EOF'
-`chargebee listen --forward-to https://localhost:8443/webhook` fails with:
-failed: unable to verify the first certificate
-EOF
-```
-
-Never put a message containing `` `backticks` ``, `$(...)` or `$VAR` inside "double quotes" on the command line: the shell runs or expands them first, and a quoted command really runs. In a terminal, `chargebee feedback` with no message opens a prompt. The configured site name is included when one is available. The API key is not.
-
-Agents that submit a structured report start from the discovery document. GET it, then POST to `endpoints.feedback.submit.url` in the response:
-
-```
-https://apibeehive.chargebee.com/.well-known/agent-feedback.json
-```
-
-Before constructing a structured report, read [the feedback payload reference](references/commands.md#structured-agent-feedback) for a minimal valid example, required fields, limits, and accepted values. Discovery currently does not describe the complete payload. JSON field names use snake_case, including `reporter.agent_vendor` and `reporter.agent_product`.
-
-Agent reports accept optional top-level `email`, `site_name`, and `cli_version`; omit unknown values and never include an API key. Human HTTP reports require `comments` and `cli_version`. The `chargebee feedback` command supplies the CLI version and available configured site automatically; `--email` supplies the optional contact email.
-
 ## References
 
 - [references/commands.md](references/commands.md) — CLI commands, flags, safety behavior, and resource syntax
 - [references/workflows.md](references/workflows.md) — common end-to-end workflows
 - [references/composability.md](references/composability.md) — piping, scripting, and agent patterns
+- [references/feedback.md](references/feedback.md) — reporting friction: when to send, what to include, how to send
 
 When the reference files and the CLI disagree, **the CLI is the source of truth**. Use `chargebee --help`, `chargebee resources`, and `chargebee docs` to verify current behavior.
 

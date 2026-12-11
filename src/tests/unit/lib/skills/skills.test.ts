@@ -15,14 +15,15 @@ describe("skills install", () => {
     rmSync(projectDir, { recursive: true, force: true });
   });
 
-  it("installs all 4 embedded files to cursor skills dir", async () => {
+  it("installs all 5 embedded files to cursor skills dir", async () => {
     const result = await installSkill(projectDir, "cursor", true);
-    expect(result.filesAdded).toHaveLength(4);
+    expect(result.filesAdded).toHaveLength(5);
     const base = join(projectDir, ".cursor/skills/chargebee-cli");
     expect(existsSync(join(base, "SKILL.md"))).toBe(true);
     expect(existsSync(join(base, "references/commands.md"))).toBe(true);
     expect(existsSync(join(base, "references/workflows.md"))).toBe(true);
     expect(existsSync(join(base, "references/composability.md"))).toBe(true);
+    expect(existsSync(join(base, "references/feedback.md"))).toBe(true);
     expect(existsSync(join(base, ".skill-meta.json"))).toBe(true);
     expect(readFileSync(join(base, "SKILL.md"), "utf-8")).toContain("name: chargebee-cli");
   });

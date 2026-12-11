@@ -12,6 +12,7 @@ import skillMd from "./content/SKILL.md" with { type: "text" };
 import commandsMd from "./content/references/commands.md" with { type: "text" };
 import workflowsMd from "./content/references/workflows.md" with { type: "text" };
 import composabilityMd from "./content/references/composability.md" with { type: "text" };
+import feedbackMd from "./content/references/feedback.md" with { type: "text" };
 
 /** Supported coding agents and the shared installation target. */
 export type Agent = "cursor" | "claude-code" | "codex" | "universal";
@@ -47,6 +48,7 @@ const EMBEDDED_FILES: Array<[string, string]> = [
   ["references/commands.md", commandsMd],
   ["references/workflows.md", workflowsMd],
   ["references/composability.md", composabilityMd],
+  ["references/feedback.md", feedbackMd],
 ];
 
 /** The skill files this CLI ships, as `[relative path, contents]`. */
