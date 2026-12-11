@@ -9,6 +9,15 @@ chargebee <command> --help
 chargebee docs <resource> <operation>
 ```
 
+## Documentation
+
+- `chargebee docs` lists the documented resources; `chargebee docs <resource>` shows one resource and the names of its pages.
+- Docs page names come from page titles (`apply-credits-for-an-invoice`), so they can differ from CLI operation names (`apply-credits`). `chargebee docs <resource> <operation>` accepts most CLI operation names; when it doesn't, the error lists the page names.
+- Webhook events are pages under `events`: `chargebee docs events webhook/<event_type>` shows when one fires and a sample payload. `chargebee docs events event-types` lists every event type on one long page.
+- A CLI operation is its SDK method name in kebab-case: `chargebee.subscriptionEntitlement.subscriptionEntitlementsForSubscription()` is `chargebee subscription-entitlement subscription-entitlements-for-subscription`. Going the other way, `--code-sample <language>` prints the exact SDK call for any operation. It sends no API request and needs no API key.
+- Pages run up to about 30 KB. Fetch one page per command, so a tool that shortens long output cuts at most one page.
+- Errors go to stderr and name the valid choices; keep stderr visible.
+
 ## Global Flags
 
 | Flag | Description |
@@ -215,7 +224,7 @@ chargebee auth status
 
 | Command | Description |
 |---|---|
-| `chargebee docs [resource] [operation]` | Browse API documentation. |
+| `chargebee docs [resource] [operation]` | Browse API documentation. See [Documentation](#documentation). |
 | `chargebee listen --forward-to <url>` | Forward test-site webhooks to a local URL. The URL is required. |
 | `chargebee listen --forward-to <url> --events <types>` | Forward only the listed event types (exact API v2 names, comma-separated, repeatable). |
 | `chargebee listen --forward-to https://<local> --skip-verify` | Forward to a local HTTPS server without checking its certificate. Local targets only (`localhost`, `*.localhost`, `127.x.x.x`, `::1`); other hosts are refused. |
