@@ -1,9 +1,8 @@
 import { describe, expect, it } from "bun:test";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import type { Command } from "commander";
 
 import { buildProgram } from "../../../../program.js";
+import { embeddedSkillFiles } from "../../../../lib/skills/index.js";
 
 /**
  * The bundled skill is the manual agents follow. A command it names that the
@@ -12,13 +11,8 @@ import { buildProgram } from "../../../../program.js";
  * in the real command tree, flags included.
  */
 
-const CONTENT = join(import.meta.dir, "../../../../lib/skills/content");
-const SKILL_FILES = [
-  "SKILL.md",
-  "references/commands.md",
-  "references/workflows.md",
-  "references/composability.md",
-];
+/** Every file `skills add` installs, as the CLI ships it. */
+const SKILL_FILES = embeddedSkillFiles();
 
 interface Mention {
   file: string;
@@ -171,7 +165,7 @@ function path(cmd: Command): string {
 }
 
 function allMentions(): Mention[] {
-  return SKILL_FILES.flatMap((f) => commandMentions(f, readFileSync(join(CONTENT, f), "utf-8")));
+  return SKILL_FILES.flatMap(([f, text]) => commandMentions(f, text));
 }
 
 describe("bundled skill names only real commands", () => {
@@ -189,7 +183,7 @@ describe("bundled skill names only real commands", () => {
 
   it("covers every skill file", () => {
     const files = new Set(allMentions().map((m) => m.file));
-    expect([...files].sort()).toEqual([...SKILL_FILES].sort());
+    expect([...files].sort()).toEqual(SKILL_FILES.map(([f]) => f).sort());
   });
 });
 

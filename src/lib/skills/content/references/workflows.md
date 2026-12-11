@@ -294,4 +294,4 @@ If a project skill path resolves to a global installation, it is global only: pr
 | Code sample unavailable | Use `chargebee docs <resource> <operation>` for the API reference and construct the request from the documented parameters. |
 | Webhook listen blocked | Use a test site. |
 | Event replay target refused | Replay only sends to this machine; use a `localhost` URL, or ask the user to use Resend on the event page. |
-| CLI bug or rough edge | Run `chargebee feedback "what happened"`. |
+| CLI bug or rough edge | Send it right away with `chargebee feedback` ([feedback.md](feedback.md)). |

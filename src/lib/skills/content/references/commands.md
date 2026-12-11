@@ -27,83 +27,9 @@ chargebee docs <resource> <operation>
 | `chargebee auth rename <old> <new>` | Rename a saved profile without re-entering its API key. |
 | `chargebee auth remove [name]` | Remove a saved profile. |
 | `chargebee open [shortcut] [id]` | Open a Chargebee page. Without a shortcut, opens the dashboard. |
-| `chargebee feedback [message\|-] [--email address]` | Send feedback about the CLI. Pass `-` to read the message from stdin (agents: a quoted `<<'EOF'` heredoc); with no message in a terminal it prompts. Never put backticks or `$` inside a double-quoted message. A configured site name is included. The API key is not. For HTTP agent reports, read [Structured agent feedback](#structured-agent-feedback). |
+| `chargebee feedback [message\|-] [--email address]` | Send feedback about the CLI. With no message in a terminal it prompts; `-` reads it from stdin. The CLI version and configured site name are included; the API key is not. Agents: see [feedback.md](feedback.md). |
 
 `chargebee whoami` is an alias for `chargebee auth status`.
-
-## Structured Agent Feedback
-
-For a requested feedback submission, GET `https://apibeehive.chargebee.com/.well-known/agent-feedback.json`, then POST JSON to `endpoints.feedback.submit.url` using the advertised method and `Content-Type: application/json`. Authentication is not required; never send a Chargebee API key. Discovery currently omits nested field requirements, which are documented below.
-
-### Minimal agent report
-
-All four objects and the fields shown here are required. Replace example values with the actual agent identity and observed issue before submitting; this example is not an instruction to send a test report.
-
-```json
-{
-  "reporter": {
-    "agent_vendor": "OpenAI",
-    "agent_product": "Codex"
-  },
-  "subject": {
-    "surface": "chargebee customer list --help",
-    "domain": "Chargebee CLI"
-  },
-  "signal": {
-    "category": "docs_mismatch",
-    "severity": "low",
-    "confidence": 0.9
-  },
-  "content": {
-    "title": "Help text does not explain a supported filter"
-  }
-}
-```
-
-Use snake_case JSON names, even if validation errors show Java-style names such as `agentVendor`. Do not add `comments` to an agent report or rely on undocumented fields being stored.
-
-### Required fields and limits
-
-Required strings must be nonblank. Length limits are maximum character counts.
-
-- `reporter.agent_vendor` and `reporter.agent_product`: strings, 64 characters each.
-- `subject.surface` and `subject.domain`: strings, 256 characters each.
-- `signal.category`: `bug`, `docs_mismatch`, `friction`, `feature_gap`, `quality_degradation`, or `other`.
-- `signal.severity`: `critical`, `high`, `medium`, or `low`. `info` is not accepted.
-- `signal.confidence`: a JSON number from 0 through 1, inclusive.
-- `content.title`: string, 256 characters.
-
-### Optional fields
-
-- `reporter.agent_version`: string, 32 characters.
-- `subject.kind`: `api_endpoint`, `docs_page`, `cli_command`, `sdk_method`, or `other`.
-- `subject.product`: string, 128 characters.
-- `signal.reproducibility`: `always`, `sometimes`, `intermittent`, or `once`.
-- `content.summary`: string, 4,096 characters.
-- `content.hypothesis`: string, 2,048 characters.
-- Top-level `evidence`: at most 10 objects. Each requires a nonblank `content` string of at most 8,192 characters and a `type` of `http_summary`, `stderr_excerpt`, `repro_steps`, `screenshot`, `log_excerpt`, or `other`. An optional `redacted` boolean indicates whether its content was redacted. Remove credentials and unrelated personal data before including evidence.
-
-These optional metadata fields belong at the top level, alongside the four required objects:
-
-- `email`: a valid email address, at most 254 characters, supplied by the user for a reply. Do not infer it from the environment.
-- `site_name`: the relevant Chargebee site subdomain, not a URL. Use 1–63 lowercase letters, digits, or hyphens, starting and ending with a letter or digit.
-- `cli_version`: obtain the version from `chargebee --version` and prefix it with `chargebee_cli_v`. Preserve prerelease suffixes. The version after the prefix must match `[0-9A-Za-z][0-9A-Za-z.+-]{0,63}`.
-
-For example, merge this fragment into the top level of a report only when those values are known; omit unknown values rather than sending placeholders:
-
-```json
-{
-  "email": "developer@example.com",
-  "site_name": "acme-test",
-  "cli_version": "chargebee_cli_v1.4.0-beta.3"
-}
-```
-
-### Human reports and responses
-
-For human feedback, prefer `chargebee feedback` (prompt) or `chargebee feedback - <<'EOF' … EOF`. A direct HTTP human report requires a nonblank `comments` string of at most 4,000 characters and `cli_version` in the format above. It may include `email` and `site_name`, but must not mix in the agent report objects.
-
-A successful POST returns HTTP `201` with `receipt.id` and `receipt.status: "accepted"`. Retain the receipt ID; receipt polling is not available. A `400` validation error means the payload needs correction. After a timeout, acceptance is unknown: do not automatically repeat a POST, since retry deduplication is not advertised.
 
 ## API Resources
 
