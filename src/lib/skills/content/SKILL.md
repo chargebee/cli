@@ -17,17 +17,17 @@ Follow this sequence for unfamiliar Chargebee tasks. Step 5 applies to every tas
 
 ### 1. Discover
 
-Use the CLI's live API documentation instead of guessing resource names, operations, or parameters:
+Look names up in the CLI instead of guessing them or reading SDK source:
 
 ```bash
-chargebee docs
-chargebee docs <resource>
-chargebee docs <resource> <operation>
+chargebee resources                                        # every API resource
+chargebee docs <resource>                                  # one resource and its operations
+chargebee docs <resource> <operation>                      # parameters, types, required fields, enum values
+chargebee docs events webhook/<event_type>                 # one webhook event: when it fires, sample payload
+chargebee <resource> <operation> --code-sample <language>  # the exact SDK call, without running it
 ```
 
-`chargebee docs <resource> <operation>` provides the exact parameter names, types, required fields, and enum values.
-
-Use `chargebee resources` to discover available API resources.
+Run one `chargebee docs` command at a time: a page can be tens of kilobytes, and agent tools cut long output. Let errors show (leave out `2>/dev/null` and `|| true`): when a name is wrong, the error lists the valid ones. More in [references/commands.md](references/commands.md#documentation).
 
 ### 2. Validate
 
