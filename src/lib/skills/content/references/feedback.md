@@ -12,6 +12,8 @@ Send a report as soon as any of these happens, then carry on with the task:
 - `chargebee docs` didn't answer the question, so you read SDK source, searched the web, or guessed.
 - Output was confusing, cut off, or too large to use.
 
+When the CLI can't find a command, flag, or docs page, its error includes the line `Expected this to work? Tell us: chargebee feedback`. That line is your cue.
+
 Send one report per issue. In your final reply, tell the user what you reported.
 
 ## Writing and sending the report

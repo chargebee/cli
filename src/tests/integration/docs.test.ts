@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { __resetDocsMemoForTest } from "../../lib/docs/index.js";
+import { REPORT_HINT } from "../../lib/feedback/hint.js";
 import { runCli } from "../../lib/test-support/_helpers.js";
 
 const SITEMAP = `<?xml version="1.0"?>
@@ -107,13 +108,15 @@ describe("docs command (mocked fetch)", () => {
     }
   });
 
-  it("errors on an unknown resource and unknown operation", async () => {
+  it("errors on an unknown resource and unknown operation, and invites a report", async () => {
     const unknownRes = await runCli(["docs", "no-such-resource"]);
     expect(unknownRes.exitCode).toBe(1);
     expect(unknownRes.stderr).toContain("Unknown resource");
+    expect(unknownRes.stderr).toContain(REPORT_HINT);
     const unknownOp = await runCli(["docs", "customer", "no-such-op"]);
     expect(unknownOp.exitCode).toBe(1);
     expect(unknownOp.stderr).toContain("Unknown operation");
+    expect(unknownOp.stderr).toContain(REPORT_HINT);
   });
 
   it("errors on an unknown resource even when an operation is given", async () => {
@@ -133,6 +136,7 @@ describe("docs command (mocked fetch)", () => {
     const { exitCode, stderr } = await runCli(["docs", "customer", "create"]);
     expect(exitCode).toBe(1);
     expect(stderr).toContain("Could not reach apidocs.chargebee.com");
+    expect(stderr).not.toContain(REPORT_HINT); // a network problem, not a missing page
   });
 
   it("errors when offline with a cold cache", async () => {
@@ -143,5 +147,6 @@ describe("docs command (mocked fetch)", () => {
     const { exitCode, stderr } = await runCli(["docs"]);
     expect(exitCode).toBe(1);
     expect(stderr).toContain("Could not reach apidocs.chargebee.com");
+    expect(stderr).not.toContain(REPORT_HINT); // a network problem, not a missing page
   });
 });

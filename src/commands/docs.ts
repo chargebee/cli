@@ -1,4 +1,5 @@
 import type { Command } from "commander";
+import { gapHint } from "../lib/feedback/hint.js";
 import { diagnostic, exitCommand, jsonResult } from "../lib/output.js";
 import { setCommandGroup } from "./help.js";
 import {
@@ -33,9 +34,7 @@ export function registerDocsCommand(program: Command): void {
         if (!res.ok) {
           if (res.reason === "offline") diagnostic(OFFLINE_MSG);
           else
-            diagnostic(
-              `Unknown resource: "${resource}". Run 'chargebee docs' to see all resources.`
-            );
+            notFound(`Unknown resource: "${resource}". Run 'chargebee docs' to see all resources.`);
           exitCommand(1);
         } else {
           const ops = await listOperations(resource);
@@ -60,13 +59,9 @@ export function registerDocsCommand(program: Command): void {
             `Multiple documentation pages match "${resource} ${operation}": ${op.matches?.join(", ")}. Use an exact Docs slug.`
           );
         } else if (op.operations) {
-          diagnostic(
-            `Unknown operation "${operation}" for resource "${resource}". Available: ${formatOpHint(op.operations)}`
-          );
+          notFound(`Unknown operation "${operation}" for resource "${resource}". Available: ${formatOpHint(op.operations)}`);
         } else {
-          diagnostic(
-            `Unknown resource: "${resource}". Run 'chargebee docs' to see all resources.`
-          );
+          notFound(`Unknown resource: "${resource}". Run 'chargebee docs' to see all resources.`);
         }
         exitCommand(1);
       } else {
@@ -77,6 +72,12 @@ export function registerDocsCommand(program: Command): void {
     });
 
   setCommandGroup(docs, "core");
+}
+
+/** A docs name that doesn't exist: say so, then invite a report (or flag an old skill). */
+function notFound(message: string): void {
+  diagnostic(message);
+  diagnostic(gapHint().trimEnd());
 }
 
 function formatResourceList(resources: string[]): string {
