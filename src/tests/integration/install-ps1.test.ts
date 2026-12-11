@@ -10,6 +10,22 @@ import { join } from "node:path";
 const src = readFileSync(join(import.meta.dir, "../../../install.ps1"), "utf8");
 
 describe("install.ps1", () => {
+  it("refreshes old global skill copies after completion, with telemetry off, ignoring failure", () => {
+    const completion = src.indexOf("& $dest completion refresh *> $null");
+    const skills = src.indexOf("& $dest skills refresh *> $null");
+    expect(skills).toBeGreaterThan(completion);
+    expect(src.indexOf("if (Test-OnboardingPrompt)")).toBeGreaterThan(skills);
+    const block = src.slice(src.lastIndexOf('$env:CHARGEBEE_CLI_TELEMETRY = "0"', skills), src.indexOf("function Test-OnboardingPrompt"));
+    expect(block).toContain("& $dest skills refresh *> $null");
+    expect(block).toContain("$env:CHARGEBEE_CLI_TELEMETRY = $prevTelemetryEnv");
+  });
+
+  it("install.sh refreshes old global skill copies the same way", () => {
+    const sh = readFileSync(join(import.meta.dir, "../../../install.sh"), "utf8");
+    expect(sh).toContain('run_as_target_user env CHARGEBEE_CLI_TELEMETRY=0 "$CHARGEBEE" skills refresh >/dev/null 2>&1 || true');
+    expect(sh.indexOf("skills refresh")).toBeGreaterThan(sh.indexOf('"$CHARGEBEE" completion refresh'));
+  });
+
   it("refreshes installed completion scripts and offers completion only when the release has it", () => {
     const refresh = src.indexOf("& $dest completion refresh *> $null");
     const offers = src.indexOf("if (Test-OnboardingPrompt)");

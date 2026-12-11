@@ -208,6 +208,15 @@ try {
   $hasCompletion = ($LASTEXITCODE -eq 0)
 } catch {
   $hasCompletion = $false
+}
+
+# Rewrite global agent-skill copies an older release wrote (and nobody
+# edited), so agents stop following commands that no longer exist. Installs
+# nothing new. Older releases lack `skills refresh`; ignore the failure.
+$env:CHARGEBEE_CLI_TELEMETRY = "0"
+try {
+  & $dest skills refresh *> $null
+} catch {
 } finally {
   $env:CHARGEBEE_CLI_TELEMETRY = $prevTelemetryEnv
 }

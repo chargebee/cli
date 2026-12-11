@@ -202,7 +202,7 @@ describe("global JSON output", () => {
     expect(installStdio).toBe("pipe");
   });
 
-  it("has the updated copy refresh installed Tab completion after an update", async () => {
+  it("has the updated copy refresh installed Tab completion and agent skills after an update", async () => {
     env.set("GITHUB_TOKEN", "test_token");
     __setInstallMethodForTest("npm");
     globalThis.fetch = (async () => new Response(JSON.stringify([{ tag_name: "v1.2.3-beta.1", prerelease: true }]), { status: 200 })) as unknown as typeof fetch;
@@ -212,7 +212,10 @@ describe("global JSON output", () => {
       return { status: 0, stdout: args.includes("--version") ? "1.2.3-beta.1" : "", stderr: "", pid: 1, output: [], signal: null };
     }) as never);
     expect(await json(["update"])).toMatchObject({ updated: true });
-    expect(calls.at(-1)).toEqual([process.argv[1], "completion", "refresh", "--json"]);
+    expect(calls.slice(-2)).toEqual([
+      [process.argv[1], "completion", "refresh", "--json"],
+      [process.argv[1], "skills", "refresh", "--json"],
+    ]);
   });
 
   it("returns telemetry status and settings", async () => {

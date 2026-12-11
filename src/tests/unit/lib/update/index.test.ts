@@ -23,6 +23,7 @@ import {
   persistInstallMethod,
   readInstallMethod,
   refreshCompletionAfterUpdate,
+  refreshSkillsAfterUpdate,
   resolveGithubToken,
   resolveUpdateChannel,
 } from "../../../../lib/update/index.js";
@@ -1138,5 +1139,66 @@ describe("refreshCompletionAfterUpdate", () => {
     stubSpawn(refreshed("zsh"));
     refreshCompletionAfterUpdate("npm");
     expect(spawned).toEqual([]);
+  });
+});
+
+describe("refreshSkillsAfterUpdate", () => {
+  const originalArgv1 = process.argv[1];
+  let spawned: SpawnCall[];
+  let logs: string[];
+  let origLog: typeof console.log;
+
+  function stubSpawn(result: Partial<SpawnResult>): void {
+    __setSpawnSyncForTest(((cmd: string, args?: readonly string[], opts?: Record<string, unknown>) => {
+      spawned.push({ cmd, args: [...(args ?? [])], opts: opts ?? {} });
+      return { status: 0, stdout: "", stderr: "", pid: 1, output: [], signal: null, ...result };
+    }) as unknown as typeof import("node:child_process").spawnSync);
+  }
+
+  const refreshed = (...statuses: string[]) => ({
+    stdout: JSON.stringify({ refreshed: statuses.map((status, i) => ({ agent: "cursor", path: `/h/${i}`, status })) }),
+  });
+
+  beforeEach(() => {
+    spawned = [];
+    logs = [];
+    origLog = console.log;
+    console.log = (...a: unknown[]) => logs.push(a.join(" "));
+    __setExecPathForTest("/usr/local/bin/node");
+    process.argv[1] = "/usr/local/lib/node_modules/@chargebee/cli/dist/index.js";
+  });
+
+  afterEach(() => {
+    console.log = origLog;
+    __setSpawnSyncForTest(null);
+    __setExecPathForTest(null);
+    process.argv[1] = originalArgv1;
+  });
+
+  it("has the new CLI refresh global skills, with telemetry off, and counts only real updates", () => {
+    stubSpawn(refreshed("updated", "current", "edited", "updated"));
+    refreshSkillsAfterUpdate("npm");
+    expect(spawned[0].cmd).toBe("/usr/local/bin/node");
+    expect(spawned[0].args).toEqual(["/usr/local/lib/node_modules/@chargebee/cli/dist/index.js", "skills", "refresh", "--json"]);
+    expect((spawned[0].opts.env as NodeJS.ProcessEnv).CHARGEBEE_CLI_TELEMETRY).toBe("0");
+    expect(logs.join("\n")).toContain("Refreshed the Chargebee CLI agent skill (2 locations)");
+  });
+
+  it("github: runs the replaced binary itself", () => {
+    __setExecPathForTest("/home/u/.local/bin/chargebee");
+    stubSpawn(refreshed("updated"));
+    refreshSkillsAfterUpdate("github");
+    expect(spawned[0].cmd).toBe("/home/u/.local/bin/chargebee");
+    expect(spawned[0].args).toEqual(["skills", "refresh", "--json"]);
+    expect(logs.join("\n")).toContain("(1 location)");
+  });
+
+  it("says nothing when nothing changed, or the new CLI can't refresh", () => {
+    for (const result of [refreshed(), refreshed("current", "edited"), { status: 1, stdout: "" }, { stdout: "not json" }, { error: new Error("spawn ENOENT") }]) {
+      stubSpawn(result);
+      refreshSkillsAfterUpdate("npm");
+    }
+    expect(spawned).toHaveLength(5);
+    expect(logs).toEqual([]);
   });
 });

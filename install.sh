@@ -346,6 +346,11 @@ main() {
     HAS_COMPLETION=1
   fi
 
+  # Rewrite global agent-skill copies an older release wrote (and nobody
+  # edited), so agents stop following commands that no longer exist. Installs
+  # nothing new. Older releases lack `skills refresh`; ignore the failure.
+  run_as_target_user env CHARGEBEE_CLI_TELEMETRY=0 "$CHARGEBEE" skills refresh >/dev/null 2>&1 || true
+
   if onboarding_can_prompt; then
     # main's installer can install an older release (including a pinned tag).
     # Select flags from the installed binary, not the installer's version.

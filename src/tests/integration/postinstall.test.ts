@@ -47,7 +47,7 @@ describe("postinstall", () => {
     }
   });
 
-  it("has the CLI just installed refresh completion scripts, with telemetry off, and hints at it", () => {
+  it("has the CLI just installed refresh completion scripts and agent skills, with telemetry off, and hints at it", () => {
     const dir = mkdtempSync(join(tmpdir(), "cb-postinstall-completion-"));
     try {
       // A package laid out like the npm tarball, whose CLI records how it was called.
@@ -58,14 +58,17 @@ describe("postinstall", () => {
       const calls = join(dir, "calls.json");
       writeFileSync(
         join(pkg, "dist", "index.js"),
-        `require("node:fs").writeFileSync(${JSON.stringify(calls)}, JSON.stringify({ args: process.argv.slice(2), telemetry: process.env.CHARGEBEE_CLI_TELEMETRY }));\n`,
+        `require("node:fs").appendFileSync(${JSON.stringify(calls)}, JSON.stringify({ args: process.argv.slice(2), telemetry: process.env.CHARGEBEE_CLI_TELEMETRY }) + "\\n");\n`,
       );
       const result = runPostinstall(
         { npm_config_global: "true", CHARGEBEE_CONFIG_DIR: join(dir, "cfg"), HOME: dir, npm_config_ignore_scripts: undefined },
         join(pkg, "scripts", "postinstall.mjs"),
       );
       expect(result.exitCode).toBe(0);
-      expect(JSON.parse(readFileSync(calls, "utf8"))).toEqual({ args: ["completion", "refresh"], telemetry: "0" });
+      expect(readFileSync(calls, "utf8").trim().split("\n").map((line) => JSON.parse(line))).toEqual([
+        { args: ["completion", "refresh"], telemetry: "0" },
+        { args: ["skills", "refresh"], telemetry: "0" },
+      ]);
       expect(result.stdout).toContain("chargebee completion install");
     } finally {
       rmSync(dir, { recursive: true, force: true });

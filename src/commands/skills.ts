@@ -15,6 +15,7 @@ import {
 import { humanLog, diagnostic, exitCommand, jsonResult, isJsonMode, OutputError } from "../lib/output.js";
 import { confirmRemoval, selectInstalledTargets, selectScope } from "../lib/skills/interaction.js";
 import { listSkillInstallations } from "../lib/skills/list.js";
+import { refreshGlobalSkills, skillState } from "../lib/skills/freshness.js";
 import { userHome } from "../lib/config/user-home.js";
 import { setCommandGroup } from "./help.js";
 import { sectionTitle } from "../lib/help-style.js";
@@ -132,7 +133,10 @@ ${sectionTitle("EXAMPLES")}
   targetFlags(
     skills.command("list").description("List installed Chargebee skills across project and global scopes")
   ).action(async (opts: SkillOptions) => {
-    const locations = await listSkillInstallations(opts);
+    const locations = (await listSkillInstallations(opts)).map((location) => ({
+      ...location,
+      state: skillState(location.path) ?? "foreign",
+    }));
     if (jsonResult({ installations: locations })) return;
     const installed = locations.length > 0;
 
@@ -145,6 +149,8 @@ ${sectionTitle("EXAMPLES")}
       for (const location of section) {
         humanLog(`    ${location.agents.map((agent) => AGENT_CONFIGS[agent].name).join(", ")}`);
         humanLog(`      ${location.path}`);
+        if (location.state === "outdated") humanLog("      Older than this CLI. Run 'chargebee skills update'.");
+        if (location.state === "edited") humanLog("      Edited since install; 'chargebee skills update' replaces your changes.");
       }
       humanLog();
     }
@@ -210,4 +216,20 @@ ${sectionTitle("EXAMPLES")}
     }
     humanLog("✓ Updated chargebee-cli skill");
   });
+
+  // Run by `chargebee update`, the installers and npm's postinstall with the
+  // newly installed CLI, so global skill copies match the version in use.
+  // Only copies this CLI wrote and nobody edited; project copies are left alone.
+  skills
+    .command("refresh", { hidden: true })
+    .description("Rewrite out-of-date global skill copies with this version's")
+    .action(async () => {
+      const refreshed = await refreshGlobalSkills();
+      if (jsonResult({ refreshed })) return;
+      if (refreshed.length === 0) humanLog("  No global skill installations to refresh.");
+      for (const r of refreshed) {
+        const what = { updated: "Updated", current: "Up to date", edited: "Edited, left as is", foreign: "Not ours, left as is", failed: "Failed" }[r.status];
+        humanLog(`  ${what}: ${AGENT_CONFIGS[r.agent].name} (${r.path})${r.error ? `: ${r.error}` : ""}`);
+      }
+    });
 }

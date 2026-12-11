@@ -7,6 +7,7 @@ import {
   normalizeVersion,
   otherPackageManagerUpdateMessage,
   refreshCompletionAfterUpdate,
+  refreshSkillsAfterUpdate,
   resolveUpdateChannel,
   updateGithub,
   updateNpm,
@@ -71,6 +72,7 @@ export function registerUpdateCommand(program: Command): void {
         updateNpm(currentVersion, latest?.version ?? null, channel);
       }
       refreshCompletionAfterUpdate(method);
+      refreshSkillsAfterUpdate(method);
 
       humanLog();
       humanLog("  Run `chargebee --version` to confirm.");
