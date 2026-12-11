@@ -91,8 +91,10 @@ describe("CLI process (subprocess)", () => {
     const home = mkdtempSync(join(tmpdir(), "cb-cli-stale-skill-"));
     const env = { HOME: home, USERPROFILE: home, CLAUDE_CONFIG_DIR: "", CODEX_HOME: "" };
     try {
+      // No old skill: the error invites a report instead.
       const clean = await spawnCli(["configure", "status"], { extraEnv: env });
       expect(clean.stderr).not.toContain("skills update");
+      expect(clean.stderr).toContain("Expected this to work? Tell us: chargebee feedback");
 
       // An old global copy: a skill file from an older CLI, no content fingerprint.
       const dir = join(home, ".claude", "skills", "chargebee-cli");
@@ -104,6 +106,7 @@ describe("CLI process (subprocess)", () => {
         expect(exitCode).toBe(1);
         expect(stderr).toContain("Your installed Chargebee CLI skill (Claude Code) is older than this CLI");
         expect(stderr).toContain("chargebee skills update");
+        expect(stderr).not.toContain("Tell us: chargebee feedback"); // one hint, the more specific one
         expect(stderr).toContain("--help");
       }
     } finally {

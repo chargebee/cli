@@ -10,12 +10,12 @@ import { CommanderError, type Command } from "commander";
 
 import { handleSdkError } from "./api/print.js";
 import { exitAfterOutput, OutputExit } from "./output.js";
-import { staleSkillHint } from "./skills/freshness.js";
+import { gapHint } from "./feedback/hint.js";
 
 /** Appended after Commander unknown-command / unknown-option errors. */
 export const HELP_AFTER_ERROR = "Run with --help to see available commands.";
 
-/** Unknown commands and options are what an out-of-date skill makes agents type. */
+/** An unknown command or option: a gap in the CLI, or an out-of-date skill. */
 const UNKNOWN_NAME = /^error: unknown (command|option)/m;
 
 /** Inherit to subcommands: keep Commander's suggestion, add a --help pointer. */
@@ -23,7 +23,7 @@ export function configureCliErrors(program: Command): void {
   program.showHelpAfterError(HELP_AFTER_ERROR);
   program.showSuggestionAfterError(true);
   program.configureOutput({
-    outputError: (text, write) => write(UNKNOWN_NAME.test(text) ? `${text}${staleSkillHint()}` : text),
+    outputError: (text, write) => write(UNKNOWN_NAME.test(text) ? `${text}${gapHint()}` : text),
   });
 }
 
