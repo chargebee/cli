@@ -6,7 +6,7 @@
  * artifact instead (live tests use the same helper).
  */
 import { describe, expect, it } from "bun:test";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -85,6 +85,30 @@ describe("CLI process (subprocess)", () => {
     expect(stderr).toContain("unknown shortcut");
     expect(looksLikeAStack(stderr)).toBe(false);
     expect(looksLikeAStack(stdout)).toBe(false);
+  });
+
+  it("an unknown command points at an installed skill that is older than this CLI", async () => {
+    const home = mkdtempSync(join(tmpdir(), "cb-cli-stale-skill-"));
+    const env = { HOME: home, USERPROFILE: home, CLAUDE_CONFIG_DIR: "", CODEX_HOME: "" };
+    try {
+      const clean = await spawnCli(["configure", "status"], { extraEnv: env });
+      expect(clean.stderr).not.toContain("skills update");
+
+      // An old global copy: a skill file from an older CLI, no content fingerprint.
+      const dir = join(home, ".claude", "skills", "chargebee-cli");
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, "SKILL.md"), "Run chargebee configure status.\n");
+      writeFileSync(join(dir, ".skill-meta.json"), JSON.stringify({ name: "chargebee-cli", source: "embedded", agent: "claude-code" }));
+      for (const args of [["configure", "status"], ["customer", "list", "--nope"]]) {
+        const { stderr, exitCode } = await spawnCli(args, { extraEnv: env });
+        expect(exitCode).toBe(1);
+        expect(stderr).toContain("Your installed Chargebee CLI skill (Claude Code) is older than this CLI");
+        expect(stderr).toContain("chargebee skills update");
+        expect(stderr).toContain("--help");
+      }
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
   });
 
   it("unknown command stays a one-liner plus --help, no stack", async () => {

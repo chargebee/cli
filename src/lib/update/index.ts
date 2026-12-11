@@ -591,23 +591,39 @@ export function updateNpm(
  * looked up on PATH could be an older copy that would write older scripts.
  */
 export function refreshCompletionAfterUpdate(method: PublicInstallMethod): void {
-  const args = ["completion", "refresh", "--json"];
+  const parsed = runUpdatedCli(method, ["completion", "refresh", "--json"]) as { refreshed?: Array<{ shell?: unknown }> } | null;
+  if (!parsed) return;
+  const shells = [...new Set((parsed.refreshed ?? []).map((r) => String(r.shell)))];
+  if (shells.length > 0) humanLog(`  Refreshed Tab completion for ${shells.join(", ")}`);
+}
+
+/**
+ * After an update, have the new CLI rewrite global agent-skill copies an older
+ * CLI wrote, so agents stop following commands that no longer exist. Silent
+ * when nothing changed or the call fails; the update already succeeded.
+ */
+export function refreshSkillsAfterUpdate(method: PublicInstallMethod): void {
+  const parsed = runUpdatedCli(method, ["skills", "refresh", "--json"]) as { refreshed?: Array<{ status?: unknown; agent?: unknown }> } | null;
+  if (!parsed) return;
+  const updated = (parsed.refreshed ?? []).filter((r) => r.status === "updated").length;
+  if (updated > 0) humanLog(`  Refreshed the Chargebee CLI agent skill (${updated} location${updated === 1 ? "" : "s"})`);
+}
+
+/** Run the just-installed CLI with `args` and parse its JSON stdout; null on any failure. */
+function runUpdatedCli(method: PublicInstallMethod, args: string[]): unknown {
   const opts = {
     encoding: "utf8" as const,
     timeout: VERSION_PROBE_TIMEOUT_MS,
     env: { ...process.env, CHARGEBEE_CLI_TELEMETRY: "0" },
   };
-  let shells: string[];
   try {
     const entry = process.argv[1];
     const prefix = method === "github" ? [] : entry ? [entry] : null;
-    if (!prefix) return;
+    if (!prefix) return null;
     const result = spawnSyncImpl(execPath(), [...prefix, ...args], opts);
-    if (result.error || result.status !== 0) return;
-    const parsed = JSON.parse(String(result.stdout)) as { refreshed?: Array<{ shell?: unknown }> };
-    shells = [...new Set((parsed.refreshed ?? []).map((r) => String(r.shell)))];
+    if (result.error || result.status !== 0) return null;
+    return JSON.parse(String(result.stdout)) as unknown;
   } catch {
-    return;
+    return null;
   }
-  if (shells.length > 0) humanLog(`  Refreshed Tab completion for ${shells.join(", ")}`);
 }

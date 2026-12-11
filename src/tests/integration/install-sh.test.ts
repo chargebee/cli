@@ -152,7 +152,7 @@ describe.skipIf(process.platform === "win32")("install.sh onboarding compatibili
 if [[ "$1" == "--version" ]]; then echo 1.4.0-beta.3; exit 0; fi
 if [[ "$*" == "skills add --help" ]]; then echo '${modern ? "--global" : "--path <dir>"}'; exit 0; fi
 printf '<%s>' "$@" >> '${calls}'
-if [[ "$1" == completion && "$2" == refresh ]]; then printf '{telemetry=%s}' "$CHARGEBEE_CLI_TELEMETRY" >> '${calls}'; fi
+if [[ "$2" == refresh ]]; then printf '{telemetry=%s}' "$CHARGEBEE_CLI_TELEMETRY" >> '${calls}'; fi
 printf '\\n' >> '${calls}'
 if [[ "$1" == skills && "$3" != '${modern ? "--global" : "--path"}' ]]; then exit 1; fi
 # An older release has no completion command.
@@ -176,6 +176,7 @@ main "$@"
           expect(result.stderr).toBe("");
           expect(readFileSync(calls, "utf8").split("\n")).toEqual([
             "<completion><refresh>{telemetry=0}",
+            "<skills><refresh>{telemetry=0}",
             modern ? "<skills><add><--global><--yes>" : `<skills><add><--path><${home}><--no-gitignore><--yes>`,
             force ? "<alias><set><--force>" : "<alias><set>",
             ...(modern ? ["<completion><install>"] : []),
@@ -207,8 +208,8 @@ if [[ "$1" == completion ]]; then exit ${hasCompletion ? 0 : 1}; fi
           CHARGEBEE_CONFIG_DIR: join(root, "config"),
         });
         expect(result.exitCode).toBe(0);
-        // Not interactive (CI=1 in the hermetic env): only the refresh runs, nothing is installed.
-        expect(readFileSync(calls, "utf8")).toBe("<completion><refresh>\n");
+        // Not interactive (CI=1 in the hermetic env): only the refreshes run, nothing is installed.
+        expect(readFileSync(calls, "utf8")).toBe("<completion><refresh>\n<skills><refresh>\n");
         expect(result.stdout.includes("chargebee completion install")).toBe(hasCompletion);
         expect(result.stdout).toContain("chargebee alias set");
       } finally {
@@ -897,7 +898,8 @@ describe.skipIf(process.platform === "win32")("curl-piped installer", () => {
       writeFileSync(binary, `#!/bin/bash
 if [[ "$1" == --version ]]; then echo 1.4.0; exit 0; fi
 if [[ "$*" == "skills add --help" ]]; then echo --global; exit 0; fi
-if [[ "$1" == skills ]]; then printf '%s\\n' "$*" > "$SKILLS_MARKER"; fi
+# Refreshing existing copies needs no consent; installing does.
+if [[ "$1" == skills && "$2" != refresh ]]; then printf '%s\\n' "$*" > "$SKILLS_MARKER"; fi
 `);
       chmodSync(binary, 0o755);
 

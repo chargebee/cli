@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { realpath } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
@@ -47,6 +48,18 @@ const EMBEDDED_FILES: Array<[string, string]> = [
   ["references/workflows.md", workflowsMd],
   ["references/composability.md", composabilityMd],
 ];
+
+/** The skill files this CLI ships, as `[relative path, contents]`. */
+export function embeddedSkillFiles(): ReadonlyArray<readonly [string, string]> {
+  return EMBEDDED_FILES;
+}
+
+/** Fingerprint of a set of skill files: changes when any shipped text changes, not with the CLI version. */
+export function skillContentHash(files: ReadonlyArray<readonly [string, string]>): string {
+  const hash = createHash("sha256");
+  for (const [relPath, contents] of files) hash.update(`${relPath}\0${contents}\0`);
+  return hash.digest("hex").slice(0, 16);
+}
 
 /** Parse and validate an agent name. Throws on unknown values. */
 export function parseAgent(s: string): Agent {
@@ -157,6 +170,8 @@ export async function installSkill(
     installedAt: new Date().toISOString(),
     source: "embedded",
     agent,
+    // Lets a later CLI tell an old copy from a current one, and an edited copy from both.
+    contentHash: skillContentHash(EMBEDDED_FILES),
   };
   await writeFile(join(installDir, ".skill-meta.json"), JSON.stringify(meta, null, 2));
 
