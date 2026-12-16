@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, type Dirent } from "node:fs";
 import { realpath } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 
@@ -66,10 +66,19 @@ function hashOnDisk(dir: string, relPaths: readonly string[]): string {
   );
 }
 
-/** Files in the copy besides the listed ones and the metadata: someone else's, kept by never replacing the copy. */
+/**
+ * Files in the copy besides the listed ones and the metadata: someone else's,
+ * kept by never replacing the copy. A copy that can't be read in full counts
+ * as having them, since what can't be seen can't be safely deleted.
+ */
 function hasAddedFiles(dir: string, relPaths: readonly string[]): boolean {
   const known = new Set([...relPaths, ".skill-meta.json"]);
-  const entries = readdirSync(dir, { recursive: true, withFileTypes: true });
+  let entries: Dirent[];
+  try {
+    entries = readdirSync(dir, { recursive: true, withFileTypes: true });
+  } catch {
+    return true;
+  }
   return entries.some((entry) => {
     if (entry.isDirectory()) return false;
     const rel = relative(dir, join(entry.parentPath, entry.name)).split(sep).join("/");
@@ -123,10 +132,11 @@ export async function refreshGlobalSkills(home = userHome()): Promise<SkillRefre
 }
 
 async function refreshOne(location: InstalledLocation, path: string): Promise<SkillRefresh> {
-  const state = skillState(path);
   const base = { agent: location.agent, path };
-  if (state !== "outdated") return { ...base, status: state ?? "foreign" };
   try {
+    // Inside the try: one unreadable copy reports `failed` and the others still refresh.
+    const state = skillState(path);
+    if (state !== "outdated") return { ...base, status: state ?? "foreign" };
     await reinstallSkill(location.projectDir, location.agent, undefined, true);
     return { ...base, status: "updated" };
   } catch (err) {

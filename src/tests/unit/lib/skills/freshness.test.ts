@@ -155,6 +155,29 @@ describe("skill freshness", () => {
     }
   });
 
+  // A folder nobody can read; permissions don't bind root or Windows.
+  it.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
+    "leaves a copy it can't read in full alone, and still refreshes the others",
+    async () => {
+      const claude = (await installSkill(home, "claude-code", true, true)).installPath;
+      const cursor = (await installSkill(home, "cursor", true, true)).installPath;
+      ageInstall(claude, { withHash: true });
+      ageInstall(cursor, { withHash: true });
+      const locked = join(claude, "references", "private");
+      mkdirSync(locked);
+      const { chmodSync } = await import("node:fs");
+      chmodSync(locked, 0o000);
+      try {
+        expect(skillState(claude)).toBe("edited");
+        const byAgent = Object.fromEntries((await refreshGlobalSkills(home)).map((r) => [r.agent, r.status]));
+        expect(byAgent).toMatchObject({ "claude-code": "edited", cursor: "updated" });
+        expect(skillState(cursor)).toBe("current");
+      } finally {
+        chmodSync(locked, 0o700);
+      }
+    },
+  );
+
   it("names the agents whose copy is old, for this project and globally", async () => {
     expect(outdatedSkillAgents(project, home)).toEqual([]);
     expect(staleSkillHint()).toBe(staleSkillHint()); // never throws
