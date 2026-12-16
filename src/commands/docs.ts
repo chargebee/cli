@@ -5,6 +5,7 @@ import { setCommandGroup } from "./help.js";
 import {
   type Catalog,
   fetchOperation,
+  parseDocsPath,
   fetchResource,
   listOperations,
   listResources,
@@ -19,12 +20,19 @@ export function registerDocsCommand(program: Command): void {
     .command("docs [resource] [operation]")
     .description("Browse live API documentation for all resources and operations")
     .option("--pc-version <version>", "Product Catalog of the pages: v2 (default) or v1")
-    .action(async (resource: string | undefined, operation: string | undefined, opts: { pcVersion?: string }) => {
+    .action(async (resourceArg: string | undefined, operationArg: string | undefined, opts: { pcVersion?: string }) => {
       if (opts.pcVersion !== undefined && opts.pcVersion !== "v1" && opts.pcVersion !== "v2") {
         diagnostic(`error: --pc-version must be v1 or v2, not "${opts.pcVersion}"`);
         exitCommand(1);
       }
-      const catalog: Catalog = opts.pcVersion === "v1" ? "v1" : "v2";
+      let resource = resourceArg;
+      let operation = operationArg;
+      let pathCatalog: Catalog | undefined;
+      // A page path or URL as one word: `subscriptions/subscription-object`, a pasted docs link.
+      if (resource && operation === undefined && resource.includes("/")) {
+        ({ resource, operation, catalog: pathCatalog } = parseDocsPath(resource));
+      }
+      const catalog: Catalog = (opts.pcVersion as Catalog | undefined) ?? pathCatalog ?? "v2";
       // Docs names resolve through the command tree, exactly as the commands do.
       const root = docs.parent!;
       if (!resource) {

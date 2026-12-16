@@ -8,6 +8,7 @@ import {
   fetchResource,
   listOperations,
   listResources,
+  parseDocsPath,
   parseSitemap,
   resolveOp,
   resolveSegment,
@@ -201,6 +202,13 @@ describe("CLI command documentation lookup", () => {
     expect(await fetchOperation(root, "customer", "add-contacts", "v1")).toMatchObject({ ok: false, reason: "not_found" });
   });
 
+  it("opens a 2.0 page the sitemap leaves out at its own URL", async () => {
+    expect(await fetchOperation(root, "usage", "pdf")).toMatchObject({
+      ok: true,
+      url: "https://apidocs.chargebee.com/docs/api/usages/retrieve-usages-for-an-invoice-as-pdf.md",
+    });
+  });
+
   it("says a known operation has no page instead of matching another one", async () => {
     globalThis.fetch = (async (url: string) =>
       String(url).endsWith("sitemap.xml") ? new Response(SITEMAP) : new Response("missing", { status: 404 })) as typeof fetch;
@@ -259,6 +267,22 @@ describe("CLI command documentation lookup", () => {
         "/docs/api/other/add-contacts-to-a-customer",
       ],
     });
+  });
+});
+
+describe("parseDocsPath", () => {
+  it("splits a page path into resource and operation", () => {
+    expect(parseDocsPath("subscriptions/subscription-object")).toEqual({ resource: "subscriptions", operation: "subscription-object" });
+    expect(parseDocsPath("events/webhook/payment_refunded")).toEqual({ resource: "events", operation: "webhook/payment_refunded" });
+    expect(parseDocsPath("customers/")).toEqual({ resource: "customers" });
+  });
+
+  it("accepts docs paths and URLs, and reads a 1.0 path as the 1.0 catalog", () => {
+    expect(parseDocsPath("https://apidocs.chargebee.com/docs/api/invoices/void-an-invoice.md#returns")).toEqual({
+      resource: "invoices",
+      operation: "void-an-invoice",
+    });
+    expect(parseDocsPath("/docs/api/v2/pcv-1/plans/create-a-plan")).toEqual({ resource: "plans", operation: "create-a-plan", catalog: "v1" });
   });
 });
 
