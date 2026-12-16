@@ -303,6 +303,12 @@ function buildSpecMap(spec: Record<string, unknown>): Map<string, SpecOp> {
   return map;
 }
 
+/** Turn an operationId like "retrieve_a_business_entity" into "Retrieve a business entity". */
+function humanizeOperationId(operationId: string | undefined): string {
+  const words = (operationId ?? "").replace(/_/g, " ").trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 /** Turn an SDK action like "addContact" / "createForChargeItem" into "Add contact". */
 function humanizeAction(action: string): string {
   const words = action
@@ -382,7 +388,12 @@ async function loadEndpoints(): Promise<Resource[]> {
         operationIdV2,
         operationIdV1,
         catalog: deriveOpCatalog(operationIdV2, operationIdV1, `${sdkName}.${t[0]}`),
-        summary: specV2Op?.summary || specV1Op?.summary || humanizeAction(t[0]),
+        // A spec operation can lose its summary; its operationId is the docs title in snake_case.
+        summary:
+          specV2Op?.summary ||
+          specV1Op?.summary ||
+          humanizeOperationId(specV2Op?.operationId ?? specV1Op?.operationId) ||
+          humanizeAction(t[0]),
         argument: specV2Op?.argument ?? specV1Op?.argument,
         // A mapped PC2 operation is authoritative, even when its schema cannot
         // produce a safe example. Never fill that gap from the PC1 spec.
