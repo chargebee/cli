@@ -50,27 +50,6 @@ For scripts:
 - Check the command exit code.
 - Quote values that may contain spaces or shell characters.
 
-## Agent Workflow
-
-For unfamiliar API tasks:
-
-```bash
-chargebee auth status --json
-chargebee docs <resource> <operation> --json
-chargebee <resource> <operation> ...
-```
-
-Use `chargebee docs` for discovery instead of guessing parameter names.
-
-For production SDK code:
-
-```bash
-chargebee <resource> <operation> \
-  --code-sample <language>
-```
-
-Do not manually construct Chargebee SDK calls when a code sample is available.
-
 ## Long-running listeners
 
 `chargebee listen --forward-to <url> --json` emits one JSON record per stdout line:

@@ -15,8 +15,6 @@ chargebee docs <resource> <operation>
 - Docs page names come from page titles (`apply-credits-for-an-invoice`), so they can differ from CLI operation names (`apply-credits`). `chargebee docs <resource> <operation>` accepts most CLI operation names; when it doesn't, the error lists the page names.
 - Webhook events are pages under `events`: `chargebee docs events webhook/<event_type>` shows when one fires and a sample payload. `chargebee docs events event-types` lists every event type on one long page.
 - A CLI operation is its SDK method name in kebab-case: `chargebee.subscriptionEntitlement.subscriptionEntitlementsForSubscription()` is `chargebee subscription-entitlement subscription-entitlements-for-subscription`. Going the other way, `--code-sample <language>` prints the exact SDK call for any operation. It sends no API request and needs no API key.
-- Pages run up to about 30 KB. Fetch one page per command, so a tool that shortens long output cuts at most one page.
-- Errors go to stderr and name the valid choices; keep stderr visible.
 
 ## Global Flags
 
@@ -38,7 +36,7 @@ chargebee docs <resource> <operation>
 | `chargebee open [shortcut] [id]` | Open a Chargebee page. Without a shortcut, opens the dashboard. |
 | `chargebee feedback [message\|-] [--email address]` | Send feedback about the CLI. With no message in a terminal it prompts; `-` reads it from stdin. The CLI version and configured site name are included; the API key is not. Agents: see [feedback.md](feedback.md). |
 
-`chargebee whoami` is an alias for `chargebee auth status`.
+`chargebee whoami` is an alias for `chargebee auth status`. `chargebee login` only prints setup guidance; OAuth login is not available.
 
 ## API Resources
 
@@ -72,18 +70,7 @@ Use `chargebee docs <resource>` for the complete operation list.
 
 ### Request Parameters
 
-```bash
--d key=value
-```
-
-`-d` / `--data` is repeatable and supports bracket notation:
-
-```bash
--d "billing_address[city]=San Francisco"
-```
-
-For arrays of objects, put the field before the zero-based item index. Fields
-with the same index belong to the same item:
+The `-d` rules (brackets, array indexes, list-filter operators) are in SKILL.md, section 3. A fuller array example, two items:
 
 ```bash
 chargebee subscription create-with-items cus_demo --code-sample curl \
@@ -93,16 +80,7 @@ chargebee subscription create-with-items cus_demo --code-sample curl \
   -d 'subscription_items[unit_price][1]=100'
 ```
 
-List filters require an operator:
-
-```bash
--d "id[is]=cust_123"
--d "status[in]=[\"active\",\"non_active\"]"
-```
-
-Pagination parameters such as `limit` and `offset` remain unqualified.
-
-See the [list operations reference](https://apidocs.chargebee.com/docs/api/list-ops).
+Every list-filter operator: [list operations reference](https://apidocs.chargebee.com/docs/api/list-ops).
 
 ### JSON on stdin
 
@@ -145,43 +123,14 @@ chargebee export invoices -d "invoice[status][is]=paid" --download-to ./exports
 chargebee export retrieve <export-id> --download-to customers.zip   # resume after a timeout
 ```
 
-- The path, its directory, write access and an existing file are checked before the export starts. For data exports the extension is checked then too, so a bad path doesn't leave an export running. For `export retrieve`, `deferred-revenue` and `revenue-recognition` the file type is only known once the export finishes, so their extension is checked after completion. The export is still on Chargebee, and the error prints a retry command with the corrected name.
-- An existing file is refused unless `--force` is given. The file is written with owner-only permissions, through a new temporary file that is renamed into place.
-- Status checks start 10 s after the export and back off to one a minute. Waiting stops after 15 minutes. The export keeps running on Chargebee; resume with `export retrieve <export-id> --wait` or `--download-to`.
-- Quote paths with spaces, but keep `~` outside the quotes (`~/"My Exports"`); the shell expands `~`, not the CLI.
-- Progress goes to stderr in human mode only; `--json` still prints one value.
+- Waiting stops after 15 minutes; the export keeps running on Chargebee. Resume with `export retrieve <export-id> --wait` or `--download-to`. When a file name is refused after the export finished, the error prints a retry command with the corrected name.
+- An existing file is refused unless `--force` is given.
 - Exit codes: failed export: exit 1, `export_failed`. Timeout: exit 1, `export_timeout`. Ctrl+C: exit 130, `export_interrupted`. Download problems: exit 1, `export_download_failed`, `file_exists` or `extension_mismatch`.
 - Exports never need `--allow-write`, even on live sites. `--code-sample` ignores these flags.
 
 ## Code Samples
 
-Generate SDK code instead of executing the API request:
-
-```bash
-chargebee customer create --code-sample python
-chargebee customer create --code-sample go
-```
-
-Supported languages:
-
-```text
-curl
-python
-nodejs
-go
-java
-php
-ruby
-dotnet
-```
-
-Use:
-
-```bash
-chargebee customer create --code-sample list
-```
-
-`--pc-version v1|v2` selects the catalog specification when the operation is allowed for the connected site.
+How and when to use `--code-sample` is in SKILL.md, section 2. `--pc-version v1|v2` selects the catalog specification when the operation is allowed for the connected site; it does not override a site/catalog mismatch.
 
 ## Safety
 
@@ -200,25 +149,11 @@ On a live site:
 - `--allow-write` skips the prompt and runs the write. The older `-y` / `--yes` still works but is deprecated and prints a warning.
 - Without a terminal, on a CI runner, in `--json` mode, or with a stdin JSON body, a write without `--allow-write` is refused with exit code `6` (`live_write_refused`). Declining the prompt also exits `6` (`live_write_declined`).
 
-Reads and explicitly allowed non-mutating operations (estimates, exports, hosted-page URLs, PDF downloads) run on live sites without confirmation. Only pass `--allow-write` on a live site when the user has explicitly confirmed that write.
+Reads and explicitly allowed non-mutating operations (estimates, exports, hosted-page URLs, PDF downloads) run on live sites without confirmation. When to pass `--allow-write` is in SKILL.md, Safety.
 
 ### Product Catalog
 
-Catalog-exclusive operations are blocked locally when they do not match the connected site's Product Catalog.
-
-- PC1 commonly uses `plan` and `addon`.
-- PC2 commonly uses `item`, `item-price`, and `item-family`.
-- Subscription creation differs between catalogs.
-
-Check the connected catalog with:
-
-```bash
-chargebee auth status
-```
-
-`--code-sample` uses the same catalog gate, except `--code-sample list`.
-
-`--pc-version` does not override a site/catalog mismatch.
+Catalog-exclusive operations are blocked locally when they do not match the connected site's Product Catalog (the rule is in SKILL.md, Safety). Subscription creation differs between catalogs: `subscription create` is 1.0, `subscription create-with-items` is 2.0. `--code-sample list` is never blocked.
 
 ## Development
 
