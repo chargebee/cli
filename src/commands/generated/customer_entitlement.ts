@@ -18,6 +18,7 @@ export function registerCustomerEntitlement(parent: Command): void {
 
   cmd
     .command("entitlements-for-customer")
+    .alias("list-customer-entitlements")
     .argument("[customer-id]", "The unique identifier of the customer resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List customer entitlements")

@@ -253,7 +253,8 @@ function shellQuote(value: string): string {
   return /^[a-zA-Z0-9_./=@:-]+$/.test(value) ? value : `'${value.replace(/'/g, "'\\''")}'`;
 }
 
-export function operationHelp(resource: string, operation: string, hasSample: boolean, args?: string[]): string {
+/** `pc1Only`: the operation has only a Product Catalog 1.0 page, which `docs` shows with `--pc-version v1`. */
+export function operationHelp(resource: string, operation: string, hasSample: boolean, args?: string[], pc1Only = false): string {
   const command = `${resource} ${operation}`;
   const lines: string[] = [];
   if (args?.length && args.every(isSafeString)) {
@@ -265,6 +266,6 @@ export function operationHelp(resource: string, operation: string, hasSample: bo
     lines.push("", sectionTitle("EXAMPLE"), example);
     if (hasSample) lines.push("", sectionTitle("GENERATE SDK CODE"), "  Add --code-sample python to the example above.");
   }
-  lines.push("", sectionTitle("DOCUMENTATION"), `  chargebee docs ${command}`, "");
+  lines.push("", sectionTitle("DOCUMENTATION"), `  chargebee docs ${command}${pc1Only ? " --pc-version v1" : ""}`, "");
   return lines.join("\n");
 }

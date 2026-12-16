@@ -19,6 +19,7 @@ export function registerRetrySegment(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-retry-segments")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List retry segments")
     .option("-d, --data <pairs...>", "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted.")
@@ -41,6 +42,7 @@ export function registerRetrySegment(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-a-retry-segment")
     .argument("[retry-segment-id]", "Unique identifier of the retry segment.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve a retry segment")

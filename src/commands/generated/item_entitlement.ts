@@ -18,6 +18,7 @@ export function registerItemEntitlement(parent: Command): void {
 
   cmd
     .command("add-item-entitlements")
+    .alias("upsert-or-remove-item-entitlements-for-a-feature")
     .argument("[feature-id]", "A unique and immutable identifier for the feature.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Upsert or remove item entitlements for a feature")
@@ -44,6 +45,7 @@ export function registerItemEntitlement(parent: Command): void {
 
   cmd
     .command("item-entitlements-for-feature")
+    .alias("list-item-entitlements-for-a-feature")
     .argument("[feature-id]", "A unique and immutable identifier for the feature.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List item entitlements for a feature")
@@ -67,6 +69,7 @@ export function registerItemEntitlement(parent: Command): void {
 
   cmd
     .command("item-entitlements-for-item")
+    .alias("list-item-entitlements-for-an-item")
     .argument("[item-id]", "The identifier for the item.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List item entitlements for an item")
@@ -90,6 +93,7 @@ export function registerItemEntitlement(parent: Command): void {
 
   cmd
     .command("upsert-or-remove-item-entitlements-for-item")
+    .alias("upsert-or-remove-item-entitlements-for-an-item")
     .argument("[item-id]", "The identifier for the item.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Upsert or remove item entitlements for an item")

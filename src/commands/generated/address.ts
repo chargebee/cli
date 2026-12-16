@@ -17,6 +17,7 @@ export function registerAddress(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-an-address")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve an address")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -36,6 +37,7 @@ export function registerAddress(parent: Command): void {
 
   cmd
     .command("update")
+    .alias("update-an-address")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Update an address")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")

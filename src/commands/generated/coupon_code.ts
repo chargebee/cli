@@ -19,6 +19,7 @@ export function registerCouponCode(parent: Command): void {
 
   cmd
     .command("archive")
+    .alias("archive-a-coupon-code")
     .argument("[coupon-code-code]", "Coupon code code identifier.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Archive a coupon code")
@@ -66,6 +67,7 @@ export function registerCouponCode(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-coupon-codes")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List coupon codes")
     .option("-d, --data <pairs...>", "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted.")
@@ -88,6 +90,7 @@ export function registerCouponCode(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-a-coupon-code")
     .argument("[coupon-code-code]", "Coupon code code identifier.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve a coupon code")

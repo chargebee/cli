@@ -18,6 +18,7 @@ export function registerComment(parent: Command): void {
 
   cmd
     .command("create")
+    .alias("create-a-comment")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create a comment")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -40,6 +41,7 @@ export function registerComment(parent: Command): void {
 
   cmd
     .command("delete")
+    .alias("delete-a-comment")
     .argument("[comment-id]", "Unique identifier for the comment.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Delete a comment")
@@ -65,6 +67,7 @@ export function registerComment(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-comments")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List comments")
     .option("-d, --data <pairs...>", "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted.")
@@ -87,6 +90,7 @@ export function registerComment(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-a-comment")
     .argument("[comment-id]", "Unique identifier for the comment.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve a comment")

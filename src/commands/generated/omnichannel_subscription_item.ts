@@ -18,6 +18,7 @@ export function registerOmnichannelSubscriptionItem(parent: Command): void {
 
   cmd
     .command("list-omni-sub-item-schedule-changes")
+    .alias("list-scheduled-changes-for-omnichannel-subscription-item")
     .argument("[omnichannel-subscription-item-id]", "Uniquely identifies an omnichannel_subscription_item.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List scheduled changes for omnichannel subscription item")

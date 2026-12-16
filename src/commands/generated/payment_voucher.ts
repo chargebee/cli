@@ -18,6 +18,7 @@ export function registerPaymentVoucher(parent: Command): void {
 
   cmd
     .command("create")
+    .alias("create-a-voucher-for-the-customer-to-initiate-payment")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create a voucher for the customer to initiate payment")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -41,6 +42,7 @@ export function registerPaymentVoucher(parent: Command): void {
   cmd
     .command("payment-vouchers-for-customer")
     .alias("payment_vouchers-for-customer")
+    .alias("list-vouchers-for-a-customer")
     .argument("[customer-id]", "The unique identifier of the customer resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List vouchers for a customer")
@@ -64,6 +66,7 @@ export function registerPaymentVoucher(parent: Command): void {
   cmd
     .command("payment-vouchers-for-invoice")
     .alias("payment_vouchers-for-invoice")
+    .alias("list-vouchers-for-an-invoice")
     .argument("[invoice-id]", "The invoice number.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List vouchers for an invoice")
@@ -86,6 +89,7 @@ export function registerPaymentVoucher(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-voucher-data")
     .argument("[payment-voucher-id]", "Uniquely identifies the payment voucher.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve voucher data")

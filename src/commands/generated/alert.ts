@@ -19,6 +19,7 @@ export function registerAlert(parent: Command): void {
   cmd
     .command("application-alerts-for-subscription")
     .alias("application_alerts-for-subscription")
+    .alias("list-applicable-alerts-for-a-subscription")
     .argument("[subscription-id]", "The unique identifier of the subscription resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List applicable alerts for a subscription")
@@ -42,6 +43,7 @@ export function registerAlert(parent: Command): void {
 
   cmd
     .command("create")
+    .alias("create-an-alert")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create an alert")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -65,6 +67,7 @@ export function registerAlert(parent: Command): void {
 
   cmd
     .command("delete")
+    .alias("delete-an-alert")
     .argument("[alert-id]", "Uniquely identifies the alert configuration.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Delete an alert")
@@ -91,6 +94,7 @@ export function registerAlert(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-alerts")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List alerts")
     .option("-d, --data <pairs...>", "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted.")
@@ -114,6 +118,7 @@ export function registerAlert(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-an-alert")
     .argument("[alert-id]", "Uniquely identifies the alert configuration.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve an alert")
@@ -137,6 +142,7 @@ export function registerAlert(parent: Command): void {
 
   cmd
     .command("update")
+    .alias("update-an-alert")
     .argument("[alert-id]", "Uniquely identifies the alert configuration.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Update an alert")

@@ -19,6 +19,7 @@ export function registerDifferentialPrice(parent: Command): void {
 
   cmd
     .command("create")
+    .alias("create-a-differential-price")
     .argument("[item-price-id]", "The identifier for the item price.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create a differential price")
@@ -45,6 +46,7 @@ export function registerDifferentialPrice(parent: Command): void {
 
   cmd
     .command("delete")
+    .alias("delete-a-differential-price")
     .argument("[differential-price-id]", "A unique and immutable ID for the differential price.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Delete a differential price")
@@ -71,6 +73,7 @@ export function registerDifferentialPrice(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-differential-prices")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List differential prices")
     .option("-d, --data <pairs...>", "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted.")
@@ -94,6 +97,7 @@ export function registerDifferentialPrice(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-a-differential-price")
     .argument("[differential-price-id]", "A unique and immutable ID for the differential price.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve a differential price")
@@ -117,6 +121,7 @@ export function registerDifferentialPrice(parent: Command): void {
 
   cmd
     .command("update")
+    .alias("update-a-differential-price")
     .argument("[differential-price-id]", "A unique and immutable ID for the differential price.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Update a differential price")

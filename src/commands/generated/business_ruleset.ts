@@ -19,6 +19,7 @@ export function registerBusinessRuleset(parent: Command): void {
 
   cmd
     .command("activate")
+    .alias("activate-a-business-ruleset")
     .argument("[business-ruleset-id]", "Unique identifier of the business ruleset.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Activate a business ruleset")
@@ -45,6 +46,7 @@ export function registerBusinessRuleset(parent: Command): void {
 
   cmd
     .command("add-rules")
+    .alias("add-business-rules-to-a-ruleset")
     .argument("[business-ruleset-id]", "Unique identifier of the business ruleset.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Add business rules to a ruleset")
@@ -71,6 +73,7 @@ export function registerBusinessRuleset(parent: Command): void {
 
   cmd
     .command("create")
+    .alias("create-a-business-ruleset")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create a business ruleset")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -94,6 +97,7 @@ export function registerBusinessRuleset(parent: Command): void {
 
   cmd
     .command("deactivate")
+    .alias("deactivate-a-business-ruleset")
     .argument("[business-ruleset-id]", "Unique identifier of the business ruleset.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Deactivate a business ruleset")
@@ -120,6 +124,7 @@ export function registerBusinessRuleset(parent: Command): void {
 
   cmd
     .command("delete")
+    .alias("delete-a-business-ruleset")
     .argument("[business-ruleset-id]", "Unique identifier of the business ruleset.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Delete a business ruleset")
@@ -146,6 +151,7 @@ export function registerBusinessRuleset(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-business-rulesets")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List business rulesets")
     .option("-d, --data <pairs...>", "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted.")
@@ -169,6 +175,7 @@ export function registerBusinessRuleset(parent: Command): void {
 
   cmd
     .command("list-rules")
+    .alias("list-rules-in-a-business-ruleset")
     .argument("[business-ruleset-id]", "Unique identifier of the business ruleset.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List rules in a business ruleset")
@@ -192,6 +199,7 @@ export function registerBusinessRuleset(parent: Command): void {
 
   cmd
     .command("remove-rules")
+    .alias("remove-business-rules-from-a-ruleset")
     .argument("[business-ruleset-id]", "Unique identifier of the business ruleset.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Remove business rules from a ruleset")
@@ -218,6 +226,7 @@ export function registerBusinessRuleset(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-a-business-ruleset")
     .argument("[business-ruleset-id]", "Unique identifier of the business ruleset.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve a business ruleset")
@@ -241,6 +250,7 @@ export function registerBusinessRuleset(parent: Command): void {
 
   cmd
     .command("update")
+    .alias("update-a-business-ruleset")
     .argument("[business-ruleset-id]", "Unique identifier of the business ruleset.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Update a business ruleset")

@@ -19,6 +19,7 @@ export function registerItemFamily(parent: Command): void {
 
   cmd
     .command("create")
+    .alias("create-an-item-family")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create an item family")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -42,6 +43,7 @@ export function registerItemFamily(parent: Command): void {
 
   cmd
     .command("delete")
+    .alias("delete-an-item-family")
     .argument("[item-family-id]", "The identifier for the item family.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Delete an item family")
@@ -68,6 +70,7 @@ export function registerItemFamily(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-item-families")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List item families")
     .option("-d, --data <pairs...>", "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted.")
@@ -91,6 +94,7 @@ export function registerItemFamily(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-an-item-family")
     .argument("[item-family-id]", "The identifier for the item family.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve an item family")
@@ -114,6 +118,7 @@ export function registerItemFamily(parent: Command): void {
 
   cmd
     .command("update")
+    .alias("update-an-item-family")
     .argument("[item-family-id]", "The identifier for the item family.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Update an item family")

@@ -18,6 +18,7 @@ export function registerExport(parent: Command): void {
 
   cmd
     .command("addons")
+    .alias("export-addons")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Export addons")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -27,7 +28,7 @@ export function registerExport(parent: Command): void {
     .option("--download-to <path>", "Download the finished export to a file or an existing directory (implies --wait)")
     .option("--force", "Overwrite an existing file when downloading")
     .addHelpText("after", "\n\u001b[1mWAIT AND DOWNLOAD\u001b[0m\n  Start, wait and download:   chargebee export addons --download-to addons.zip\n  Download into a directory:  chargebee export addons --download-to ./exports\n  Start and wait only:        chargebee export addons --wait\n  Resume after 15 minutes:    chargebee export retrieve <export-id> --download-to <file-or-dir>\n\n  Waiting stops after 15 minutes; the export keeps running and can be resumed.\n  A path without an extension gets the export's own (.zip). A directory must already exist;\n  the file is then named <operation>-<export-id>.zip.\n")
-    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs export addons\n")
+    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs export addons --pc-version v1\n")
     .action(async (json: string | undefined, opts: { data?: string[]; codeSample?: string; pcVersion?: string; wait?: boolean; downloadTo?: string; force?: boolean }, command: Command) => {
       const fromStdin = readJsonMarker(json, command);
       const params = await loadOperationParams(opts.data ?? [], fromStdin, command, { method: "POST", jsonInput: false, opIdV2: "", opIdV1: "export_addons", pcVersionFlag: opts.pcVersion });
@@ -43,6 +44,7 @@ export function registerExport(parent: Command): void {
 
   cmd
     .command("attached-items")
+    .alias("export-attached-items")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Export attached items")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -68,6 +70,7 @@ export function registerExport(parent: Command): void {
 
   cmd
     .command("coupons")
+    .alias("export-coupons")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Export coupons")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -92,6 +95,7 @@ export function registerExport(parent: Command): void {
 
   cmd
     .command("credit-notes")
+    .alias("export-credit-notes")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Export credit notes")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -116,6 +120,7 @@ export function registerExport(parent: Command): void {
 
   cmd
     .command("customers")
+    .alias("export-customers")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Export customers")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -140,6 +145,7 @@ export function registerExport(parent: Command): void {
 
   cmd
     .command("deferred-revenue")
+    .alias("export-deferred-revenue-reports")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Export deferred revenue reports")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -164,6 +170,7 @@ export function registerExport(parent: Command): void {
 
   cmd
     .command("differential-prices")
+    .alias("export-differential-price")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Export differential price")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -189,6 +196,7 @@ export function registerExport(parent: Command): void {
 
   cmd
     .command("entitlements")
+    .alias("export-entitlements")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Export entitlements")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -214,6 +222,7 @@ export function registerExport(parent: Command): void {
 
   cmd
     .command("features")
+    .alias("export-features")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Export features")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -239,6 +248,7 @@ export function registerExport(parent: Command): void {
 
   cmd
     .command("invoices")
+    .alias("export-invoices")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Export invoices")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -263,6 +273,7 @@ export function registerExport(parent: Command): void {
 
   cmd
     .command("item-families")
+    .alias("export-item-families")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Export item families")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -288,6 +299,7 @@ export function registerExport(parent: Command): void {
 
   cmd
     .command("item-prices")
+    .alias("export-item-prices")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Export item prices")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -313,6 +325,7 @@ export function registerExport(parent: Command): void {
 
   cmd
     .command("items")
+    .alias("export-items")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Export items")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -338,6 +351,7 @@ export function registerExport(parent: Command): void {
 
   cmd
     .command("orders")
+    .alias("export-orders")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Export orders")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -362,6 +376,7 @@ export function registerExport(parent: Command): void {
 
   cmd
     .command("plans")
+    .alias("export-plans")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Export plans")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -371,7 +386,7 @@ export function registerExport(parent: Command): void {
     .option("--download-to <path>", "Download the finished export to a file or an existing directory (implies --wait)")
     .option("--force", "Overwrite an existing file when downloading")
     .addHelpText("after", "\n\u001b[1mWAIT AND DOWNLOAD\u001b[0m\n  Start, wait and download:   chargebee export plans --download-to plans.zip\n  Download into a directory:  chargebee export plans --download-to ./exports\n  Start and wait only:        chargebee export plans --wait\n  Resume after 15 minutes:    chargebee export retrieve <export-id> --download-to <file-or-dir>\n\n  Waiting stops after 15 minutes; the export keeps running and can be resumed.\n  A path without an extension gets the export's own (.zip). A directory must already exist;\n  the file is then named <operation>-<export-id>.zip.\n")
-    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs export plans\n")
+    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs export plans --pc-version v1\n")
     .action(async (json: string | undefined, opts: { data?: string[]; codeSample?: string; pcVersion?: string; wait?: boolean; downloadTo?: string; force?: boolean }, command: Command) => {
       const fromStdin = readJsonMarker(json, command);
       const params = await loadOperationParams(opts.data ?? [], fromStdin, command, { method: "POST", jsonInput: false, opIdV2: "", opIdV1: "export_plans", pcVersionFlag: opts.pcVersion });
@@ -387,6 +402,7 @@ export function registerExport(parent: Command): void {
 
   cmd
     .command("price-variants")
+    .alias("export-price-variants")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Export price variants")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -412,6 +428,7 @@ export function registerExport(parent: Command): void {
 
   cmd
     .command("ramps")
+    .alias("export-subscription-ramps")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Export Subscription Ramps")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -437,6 +454,7 @@ export function registerExport(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-an-export")
     .argument("[export-id]", "A unique identifier to identify the export")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve an export")
@@ -464,6 +482,7 @@ export function registerExport(parent: Command): void {
 
   cmd
     .command("revenue-recognition")
+    .alias("export-revenue-recognition-reports")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Export revenue recognition reports")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -488,6 +507,7 @@ export function registerExport(parent: Command): void {
 
   cmd
     .command("subscriptions")
+    .alias("export-subscriptions")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Export subscriptions")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -512,6 +532,7 @@ export function registerExport(parent: Command): void {
 
   cmd
     .command("transactions")
+    .alias("export-transactions")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Export transactions")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")

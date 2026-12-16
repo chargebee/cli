@@ -19,6 +19,7 @@ export function registerCreditNote(parent: Command): void {
 
   cmd
     .command("create")
+    .alias("create-credit-note")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create credit note")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -63,6 +64,7 @@ export function registerCreditNote(parent: Command): void {
 
   cmd
     .command("delete")
+    .alias("delete-a-credit-note")
     .argument("[credit-note-id]", "Credit-note id.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Delete a credit note")
@@ -88,6 +90,7 @@ export function registerCreditNote(parent: Command): void {
 
   cmd
     .command("download-einvoice")
+    .alias("download-e-invoice-for-credit-note")
     .argument("[credit-note-id]", "Credit-note id.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Download e-invoice for credit note")
@@ -132,6 +135,7 @@ export function registerCreditNote(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-credit-notes")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List credit notes")
     .option("-d, --data <pairs...>", "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted.")
@@ -154,6 +158,7 @@ export function registerCreditNote(parent: Command): void {
 
   cmd
     .command("pdf")
+    .alias("retrieve-credit-note-as-pdf")
     .argument("[credit-note-id]", "Credit-note id.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve credit note as PDF")
@@ -176,6 +181,7 @@ export function registerCreditNote(parent: Command): void {
 
   cmd
     .command("record-refund")
+    .alias("record-refund-for-a-credit-note")
     .argument("[credit-note-id]", "Credit-note id.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Record refund for a credit note")
@@ -201,6 +207,7 @@ export function registerCreditNote(parent: Command): void {
 
   cmd
     .command("refund")
+    .alias("refund-a-credit-note")
     .argument("[credit-note-id]", "Credit-note id.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Refund a credit note")
@@ -226,6 +233,7 @@ export function registerCreditNote(parent: Command): void {
 
   cmd
     .command("remove-tax-withheld-refund")
+    .alias("remove-tax-withheld-refunds-from-a-credit-note")
     .argument("[credit-note-id]", "Credit-note id.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Remove tax withheld refunds from a credit note")
@@ -251,6 +259,7 @@ export function registerCreditNote(parent: Command): void {
 
   cmd
     .command("resend-einvoice")
+    .alias("resend-failed-einvoice-in-credit-notes")
     .argument("[credit-note-id]", "Credit-note id.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Resend failed einvoice in credit notes")
@@ -276,6 +285,7 @@ export function registerCreditNote(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-a-credit-note")
     .argument("[credit-note-id]", "Credit-note id.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve a credit note")
@@ -298,6 +308,7 @@ export function registerCreditNote(parent: Command): void {
 
   cmd
     .command("send-einvoice")
+    .alias("send-an-einvoice-for-credit-notes")
     .argument("[credit-note-id]", "Credit-note id.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Send an einvoice for credit notes")
@@ -323,6 +334,7 @@ export function registerCreditNote(parent: Command): void {
 
   cmd
     .command("send-email")
+    .alias("send-credit-note-email")
     .argument("[credit-note-id]", "Credit-note id.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Send Credit Note Email")
@@ -348,6 +360,7 @@ export function registerCreditNote(parent: Command): void {
 
   cmd
     .command("update")
+    .alias("update-credit-note-details")
     .argument("[credit-note-id]", "Credit-note id.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Update Credit Note Details")
@@ -373,6 +386,7 @@ export function registerCreditNote(parent: Command): void {
 
   cmd
     .command("void-credit-note")
+    .alias("void-a-credit-note")
     .argument("[credit-note-id]", "Credit-note id.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Void a credit note")

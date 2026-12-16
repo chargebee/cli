@@ -19,6 +19,7 @@ export function registerAttachedItem(parent: Command): void {
 
   cmd
     .command("create")
+    .alias("create-an-attached-item")
     .argument("[item-id]", "The identifier for the item.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create an attached item")
@@ -45,6 +46,7 @@ export function registerAttachedItem(parent: Command): void {
 
   cmd
     .command("delete")
+    .alias("delete-an-attached-item")
     .argument("[attached-item-id]", "The unique id for the attached item.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Delete an attached item")
@@ -71,6 +73,7 @@ export function registerAttachedItem(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-attached-items")
     .argument("[item-id]", "The identifier for the item.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List attached items")
@@ -97,6 +100,7 @@ export function registerAttachedItem(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-an-attached-item-")
     .argument("[attached-item-id]", "The unique id for the attached item.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve an attached item")
@@ -120,6 +124,7 @@ export function registerAttachedItem(parent: Command): void {
 
   cmd
     .command("update")
+    .alias("update-an-attached-item")
     .argument("[attached-item-id]", "The unique id for the attached item.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Update an attached item")

@@ -13,6 +13,10 @@ import {
   resolveSegment,
   stripControlChars,
 } from "../../../../lib/docs/index.js";
+import { buildProgram } from "../../../../program.js";
+
+/** The command tree docs names resolve through. */
+const root = buildProgram("test");
 
 const SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -101,21 +105,21 @@ describe("CLI command documentation lookup", () => {
   });
 
   it("resolves advertised kebab-case resource and action names by operation ID", async () => {
-    expect(await fetchOperation("item-price", "create")).toMatchObject({
+    expect(await fetchOperation(root, "item-price", "create")).toMatchObject({
       ok: true,
       url: "https://apidocs.chargebee.com/docs/api/item_prices/create-an-item-price.md",
     });
-    expect(await fetchOperation("customer", "add-contact")).toMatchObject({
+    expect(await fetchOperation(root, "customer", "add-contact")).toMatchObject({
       ok: true,
       url: "https://apidocs.chargebee.com/docs/api/customers/add-contacts-to-a-customer.md",
     });
   });
 
   it("keeps exact Docs slugs working", async () => {
-    expect(await fetchOperation("customer", "create-a-customer")).toMatchObject({ ok: true });
+    expect(await fetchOperation(root, "customer", "create-a-customer")).toMatchObject({ ok: true });
   });
 
-  it("does not guess a PC2-only command's page for a PC1 profile", async () => {
+  it("ignores the profile's catalog: a 1.0 profile still gets 2.0 pages", async () => {
     const sitemap = SITEMAP.replace(
       "</urlset>",
       "<url><loc>https://apidocs.chargebee.com/docs/api/alerts/list-alerts</loc></url></urlset>",
@@ -126,11 +130,14 @@ describe("CLI command documentation lookup", () => {
     writeFileSync(join(home, "config"), "CHARGEBEE_ACTIVE_PROFILE=pc1\n");
     writeFileSync(join(home, "profiles", "pc1.json"), JSON.stringify({ product_catalog_version: "v1" }));
 
-    expect(await fetchOperation("alert", "list")).toMatchObject({ ok: false, reason: "not_found" });
-    expect(await fetchOperation("alerts", "list-alerts")).toMatchObject({ ok: true });
+    expect(await fetchOperation(root, "alert", "list")).toMatchObject({
+      ok: true,
+      url: "https://apidocs.chargebee.com/docs/api/alerts/list-alerts.md",
+    });
+    expect(await fetchOperation(root, "alerts", "list-alerts")).toMatchObject({ ok: true });
 
     writeFileSync(join(home, "profiles", "pc1.json"), JSON.stringify({ product_catalog_version: "v2" }));
-    expect(await fetchOperation("alert", "list")).toMatchObject({
+    expect(await fetchOperation(root, "alert", "list")).toMatchObject({
       ok: true,
       url: "https://apidocs.chargebee.com/docs/api/alerts/list-alerts.md",
     });
@@ -142,17 +149,109 @@ describe("CLI command documentation lookup", () => {
       "/docs/api/contacts/add-contacts-to-a-customer",
     );
     globalThis.fetch = (async (url: string) => new Response(String(url).endsWith("sitemap.xml") ? regrouped : "# Doc")) as typeof fetch;
-    expect(await fetchOperation("customer", "add-contact")).toMatchObject({
+    expect(await fetchOperation(root, "customer", "add-contact")).toMatchObject({
       ok: true,
       url: "https://apidocs.chargebee.com/docs/api/contacts/add-contacts-to-a-customer.md",
     });
+  });
+
+  it("opens the same page for a command's name, operation ID and SDK spellings", async () => {
+    for (const [resource, op] of [["item-price", "create"], ["itemPrice", "create"], ["item_price", "createAnItemPrice"]]) {
+      expect(await fetchOperation(root, resource!, op!)).toEqual({
+        ok: true,
+        url: "https://apidocs.chargebee.com/docs/api/item_prices/create-an-item-price.md",
+        body: "# https://apidocs.chargebee.com/docs/api/item_prices/create-an-item-price.md",
+      });
+    }
+  });
+
+  it("names the catalog to ask for instead of showing a neighbour's page", async () => {
+    const sitemap = SITEMAP.replace("</urlset>",
+      "<url><loc>https://apidocs.chargebee.com/docs/api/subscriptions/update-subscription-for-items</loc></url></urlset>");
+    globalThis.fetch = (async (url: string) => new Response(String(url).endsWith("sitemap.xml") ? sitemap : `# ${url}`)) as typeof fetch;
+    const wantV1 = { ok: false, reason: "other_catalog", command: "subscription update", catalog: "v1" } as const;
+    expect(await fetchOperation(root, "subscription", "update")).toEqual(wantV1);
+    expect(await fetchOperation(root, "subscription", "update-a-subscription")).toEqual(wantV1);
+    expect(await fetchOperation(root, "subscription", "updateForItems", "v1")).toEqual({
+      ok: false, reason: "other_catalog", command: "subscription update-for-items", catalog: "v2",
+    });
+    expect(await fetchOperation(root, "subscription", "updateForItems")).toMatchObject({
+      ok: true,
+      url: "https://apidocs.chargebee.com/docs/api/subscriptions/update-subscription-for-items.md",
+    });
+  });
+
+  it("opens 1.0 pages only when asked, whatever the profile", async () => {
+    mkdirSync(join(home, "profiles"));
+    writeFileSync(join(home, "config"), "CHARGEBEE_ACTIVE_PROFILE=pc1\n");
+    writeFileSync(join(home, "profiles", "pc1.json"), JSON.stringify({ product_catalog_version: "v1" }));
+    expect(await fetchOperation(root, "customer", "create")).toMatchObject({
+      ok: true,
+      url: "https://apidocs.chargebee.com/docs/api/customers/create-a-customer.md",
+    });
+    expect(await fetchOperation(root, "customer", "create", "v1")).toMatchObject({
+      ok: true,
+      url: "https://apidocs.chargebee.com/docs/api/v2/pcv-1/customers/create-a-customer.md",
+    });
+    expect(await fetchOperation(root, "subscription", "update-a-subscription", "v1")).toMatchObject({
+      ok: true,
+      url: "https://apidocs.chargebee.com/docs/api/v2/pcv-1/subscriptions/update-a-subscription.md",
+    });
+    // An unknown name isn't matched against 2.0 pages for a 1.0 lookup.
+    expect(await fetchOperation(root, "customer", "add-contacts", "v1")).toMatchObject({ ok: false, reason: "not_found" });
+  });
+
+  it("says a known operation has no page instead of matching another one", async () => {
+    globalThis.fetch = (async (url: string) =>
+      String(url).endsWith("sitemap.xml") ? new Response(SITEMAP) : new Response("missing", { status: 404 })) as typeof fetch;
+    expect(await fetchOperation(root, "usage", "create")).toEqual({ ok: false, reason: "no_page", command: "usage create" });
+    expect(await fetchOperation(root, "plan", "create", "v1")).toEqual({ ok: false, reason: "no_page", command: "plan create" });
+  });
+
+  it("reports offline, not a missing page, when a 1.0 page can't be fetched", async () => {
+    globalThis.fetch = (async (url: string) => {
+      if (String(url).endsWith("sitemap.xml")) return new Response(SITEMAP);
+      throw new Error("network down");
+    }) as unknown as typeof fetch;
+    expect(await fetchOperation(root, "plan", "create", "v1")).toEqual({ ok: false, reason: "offline" });
+    expect(await fetchResource(root, "plan", "v1")).toEqual({ ok: false, reason: "offline" });
+  });
+
+  it("names the page it picked for a name the CLI doesn't know", async () => {
+    expect(await fetchOperation(root, "customer", "add-contacts")).toMatchObject({
+      ok: true,
+      matched: "add-contacts-to-a-customer",
+      url: "https://apidocs.chargebee.com/docs/api/customers/add-contacts-to-a-customer.md",
+    });
+    const exact = await fetchOperation(root, "customer", "list-customers");
+    expect(exact.ok && exact.matched).toBeUndefined();
+  });
+
+  it("opens the overview of a resource the sitemap has no pages for", async () => {
+    globalThis.fetch = (async (url: string) => {
+      const href = String(url);
+      if (href.endsWith("sitemap.xml")) return new Response(SITEMAP);
+      if (["/docs/api/usages.md", "/v2/pcv-1/plans.md", "/item_prices.md"].some((p) => href.endsWith(p))) return new Response(`# ${href}`);
+      return new Response("missing", { status: 404 });
+    }) as typeof fetch;
+    expect(await fetchResource(root, "usage")).toMatchObject({ ok: true, url: "https://apidocs.chargebee.com/docs/api/usages.md" });
+    expect(await fetchResource(root, "plan")).toEqual({ ok: false, reason: "other_catalog", command: "plan", catalog: "v1" });
+    expect(await fetchResource(root, "plan", "v1")).toMatchObject({ ok: true, url: "https://apidocs.chargebee.com/docs/api/v2/pcv-1/plans.md" });
+    expect(await fetchResource(root, "addon", "v1")).toEqual({ ok: false, reason: "no_page", command: "addon" });
+    expect(await listOperations(root, "plan", "v1")).toContain("create");
+    expect(await listOperations(root, "customer", "v1")).toContain("create");
+    expect(await listOperations(root, "customer", "v1")).not.toContain("create-a-customer");
+    expect(await fetchResource(root, "nope")).toEqual({ ok: false, reason: "not_found" });
+    expect(await fetchResource(root, "itemPrice")).toMatchObject({ ok: true, url: "https://apidocs.chargebee.com/docs/api/item_prices.md" });
+    expect(await listOperations(root, "usage")).toEqual(["create", "delete", "list", "pdf", "retrieve"]);
+    expect(await fetchOperation(root, "usage", "teleport")).toMatchObject({ ok: false, reason: "not_found", operations: ["create", "delete", "list", "pdf", "retrieve"] });
   });
 
   it("reports an ambiguous operation ID instead of choosing a page", async () => {
     const duplicate = SITEMAP.replace("</urlset>",
       "<url><loc>https://apidocs.chargebee.com/docs/api/other/add-contacts-to-a-customer</loc></url></urlset>");
     globalThis.fetch = (async (url: string) => new Response(String(url).endsWith("sitemap.xml") ? duplicate : "# Doc")) as typeof fetch;
-    expect(await fetchOperation("customer", "add-contact")).toMatchObject({
+    expect(await fetchOperation(root, "customer", "add-contact")).toMatchObject({
       ok: false,
       reason: "ambiguous",
       matches: [
@@ -244,7 +343,7 @@ describe("docs fetcher hardening (stubbed fetch)", () => {
       });
     }) as unknown as typeof fetch;
 
-    const res = await fetchResource("customer");
+    const res = await fetchResource(root, "customer");
     expect(res.ok).toBe(false);
   });
 
@@ -254,7 +353,7 @@ describe("docs fetcher hardening (stubbed fetch)", () => {
       return new Response("x".repeat(6 * 1024 * 1024), { status: 200 });
     }) as unknown as typeof fetch;
 
-    const res = await fetchResource("customer");
+    const res = await fetchResource(root, "customer");
     expect(res.ok).toBe(false);
   });
 
@@ -264,7 +363,7 @@ describe("docs fetcher hardening (stubbed fetch)", () => {
       return new Response("# small doc\n", { status: 200 });
     }) as unknown as typeof fetch;
 
-    const res = await fetchResource("customer");
+    const res = await fetchResource(root, "customer");
     expect(res.ok).toBe(true);
   });
 
@@ -318,15 +417,14 @@ describe("docs fetcher hardening (stubbed fetch)", () => {
       if (String(url).includes("sitemap.xml")) return new Response(SITEMAP_XML, { status: 200 });
       return new Response("# doc\n", { status: 200 });
     }) as unknown as typeof fetch;
-    const missingRes = await fetchOperation("nope", "create");
+    const missingRes = await fetchOperation(root, "nope", "create");
     expect(missingRes).toEqual({ ok: false, reason: "not_found" });
-    const missingOp = await fetchOperation("customer", "teleport");
-    expect(missingOp.ok).toBe(false);
-    if (!missingOp.ok) {
-      expect(missingOp.reason).toBe("not_found");
+    const missingOp = await fetchOperation(root, "customer", "teleport");
+    expect(missingOp).toMatchObject({ ok: false, reason: "not_found" });
+    if (!missingOp.ok && missingOp.reason === "not_found") {
       expect(missingOp.operations).toContain("create-a-customer");
     }
-    expect(await listOperations("nope")).toEqual([]);
+    expect(await listOperations(root, "nope")).toEqual([]);
   });
 
   it("serves a fresh sitemap cache without fetching", async () => {

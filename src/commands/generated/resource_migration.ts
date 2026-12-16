@@ -18,6 +18,7 @@ export function registerResourceMigration(parent: Command): void {
 
   cmd
     .command("retrieve-latest")
+    .alias("retrieve-latest-migration-details")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve latest migration details")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")

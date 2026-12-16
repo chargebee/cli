@@ -18,6 +18,7 @@ export function registerEntitlement(parent: Command): void {
 
   cmd
     .command("create")
+    .alias("upsert-or-remove-entitlements-for-a-feature")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Manage entitlements for a feature")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -41,6 +42,7 @@ export function registerEntitlement(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-all-entitlements")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List entitlements")
     .option("-d, --data <pairs...>", "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted.")

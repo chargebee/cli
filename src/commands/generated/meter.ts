@@ -18,6 +18,7 @@ export function registerMeter(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-all-available-meters")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List all available meters")
     .option("-d, --data <pairs...>", "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted.")

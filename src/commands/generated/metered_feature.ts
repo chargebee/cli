@@ -16,6 +16,7 @@ export function registerMeteredFeature(parent: Command): void {
 
   cmd
     .command("archive")
+    .alias("archive-a-metered-feature")
     .argument("[metered-feature-id]", "A unique identifier for the metered feature.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Archive a metered feature")
@@ -42,6 +43,7 @@ export function registerMeteredFeature(parent: Command): void {
 
   cmd
     .command("create")
+    .alias("create-a-metered-feature")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create a metered feature")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -65,6 +67,7 @@ export function registerMeteredFeature(parent: Command): void {
 
   cmd
     .command("delete")
+    .alias("delete-a-metered-feature")
     .argument("[metered-feature-id]", "A unique identifier for the metered feature.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Delete a metered feature")
@@ -91,6 +94,7 @@ export function registerMeteredFeature(parent: Command): void {
 
   cmd
     .command("reactivate")
+    .alias("reactivate-a-metered-feature")
     .argument("[metered-feature-id]", "A unique identifier for the metered feature.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Reactivate a metered feature")

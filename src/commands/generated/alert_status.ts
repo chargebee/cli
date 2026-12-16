@@ -19,6 +19,7 @@ export function registerAlertStatus(parent: Command): void {
   cmd
     .command("alert-statuses-for-alert")
     .alias("alert_statuses-for-alert")
+    .alias("list-alert-statuses-for-an-alert")
     .argument("[alert-id]", "Uniquely identifies the alert configuration.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List alert statuses for an alert")
@@ -43,6 +44,7 @@ export function registerAlertStatus(parent: Command): void {
   cmd
     .command("alert-statuses-for-subscription")
     .alias("alert_statuses-for-subscription")
+    .alias("list-alert-statuses-for-a-subscription")
     .argument("[subscription-id]", "The unique identifier of the subscription resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List alert statuses for a subscription")

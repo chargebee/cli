@@ -18,6 +18,7 @@ export function registerQuote(parent: Command): void {
 
   cmd
     .command("convert")
+    .alias("convert-a-quote")
     .argument("[quote-id]", "The quote number.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Convert a quote")
@@ -43,6 +44,7 @@ export function registerQuote(parent: Command): void {
 
   cmd
     .command("create-for-charge-items-and-charges")
+    .alias("create-a-quote-for-charge-and-charge-items")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create a quote for charges and charge items")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -66,6 +68,7 @@ export function registerQuote(parent: Command): void {
 
   cmd
     .command("create-for-onetime-charges")
+    .alias("create-quote-for-one-time-charges")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create quote for one-time charges")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -73,7 +76,7 @@ export function registerQuote(parent: Command): void {
     .addOption(new Option("--pc-version <version>", "Product catalog version for the code sample (v1 or v2)").hideHelp())
     .option("--allow-write", "Allow this write on a live site without a confirmation prompt")
     .addOption(new Option("-y, --yes", "Deprecated alias for --allow-write").hideHelp())
-    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs quote create-for-onetime-charges\n")
+    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs quote create-for-onetime-charges --pc-version v1\n")
     .action(async (json: string | undefined, opts: { data?: string[]; codeSample?: string; pcVersion?: string; allowWrite?: boolean; yes?: boolean }, command: Command) => {
       const fromStdin = readJsonMarker(json, command);
       const params = await loadOperationParams(opts.data ?? [], fromStdin, command, { method: "POST", jsonInput: false, opIdV2: "", opIdV1: "create_quote_for_one-time_charges", pcVersionFlag: opts.pcVersion });
@@ -114,6 +117,7 @@ export function registerQuote(parent: Command): void {
 
   cmd
     .command("create-sub-for-customer-quote")
+    .alias("create-quote-for-a-new-subscription")
     .argument("[customer-id]", "Identifier of the customer.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create quote for a new subscription")
@@ -122,7 +126,7 @@ export function registerQuote(parent: Command): void {
     .addOption(new Option("--pc-version <version>", "Product catalog version for the code sample (v1 or v2)").hideHelp())
     .option("--allow-write", "Allow this write on a live site without a confirmation prompt")
     .addOption(new Option("-y, --yes", "Deprecated alias for --allow-write").hideHelp())
-    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs quote create-sub-for-customer-quote\n")
+    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs quote create-sub-for-customer-quote --pc-version v1\n")
     .action(async (id: string | undefined, json: string | undefined, opts: { data?: string[]; codeSample?: string; pcVersion?: string; allowWrite?: boolean; yes?: boolean }, command: Command) => {
       const resource = takeResourceId(id, json, command);
       const params = await loadOperationParams(opts.data ?? [], resource.fromStdin, command, { method: "POST", jsonInput: false, opIdV2: "", opIdV1: "create_quote_for_a_new_subscription", pcVersionFlag: opts.pcVersion });
@@ -140,6 +144,7 @@ export function registerQuote(parent: Command): void {
 
   cmd
     .command("create-sub-items-for-customer-quote")
+    .alias("create-a-quote-for-a-new-subscription-items")
     .argument("[customer-id]", "The unique identifier of the customer resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create a quote for subscription creation")
@@ -166,6 +171,7 @@ export function registerQuote(parent: Command): void {
 
   cmd
     .command("delete")
+    .alias("delete-a-quote")
     .argument("[quote-id]", "The quote number.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Delete a quote")
@@ -191,6 +197,7 @@ export function registerQuote(parent: Command): void {
 
   cmd
     .command("edit-create-sub-customer-quote-for-items")
+    .alias("edit-create-subscription-quote-for-items")
     .argument("[quote-id]", "The quote number.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Edit a quote for subscription creation")
@@ -217,6 +224,7 @@ export function registerQuote(parent: Command): void {
 
   cmd
     .command("edit-create-sub-for-customer-quote")
+    .alias("edit-quote-for-a-new-subscription")
     .argument("[quote-id]", "The quote number.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Edit quote for a new subscription")
@@ -225,7 +233,7 @@ export function registerQuote(parent: Command): void {
     .addOption(new Option("--pc-version <version>", "Product catalog version for the code sample (v1 or v2)").hideHelp())
     .option("--allow-write", "Allow this write on a live site without a confirmation prompt")
     .addOption(new Option("-y, --yes", "Deprecated alias for --allow-write").hideHelp())
-    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs quote edit-create-sub-for-customer-quote\n")
+    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs quote edit-create-sub-for-customer-quote --pc-version v1\n")
     .action(async (id: string | undefined, json: string | undefined, opts: { data?: string[]; codeSample?: string; pcVersion?: string; allowWrite?: boolean; yes?: boolean }, command: Command) => {
       const resource = takeResourceId(id, json, command);
       const params = await loadOperationParams(opts.data ?? [], resource.fromStdin, command, { method: "POST", jsonInput: false, opIdV2: "", opIdV1: "edit_quote_for_a_new_subscription", pcVersionFlag: opts.pcVersion });
@@ -243,6 +251,7 @@ export function registerQuote(parent: Command): void {
 
   cmd
     .command("edit-for-charge-items-and-charges")
+    .alias("edit-quote-for-charge-items-and-charges")
     .argument("[quote-id]", "The quote number.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Edit a quote for charges and charge items")
@@ -269,6 +278,7 @@ export function registerQuote(parent: Command): void {
 
   cmd
     .command("edit-one-time-quote")
+    .alias("edit-quote-for-one-time-charges")
     .argument("[quote-id]", "The quote number.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Edit quote for one-time charges")
@@ -277,7 +287,7 @@ export function registerQuote(parent: Command): void {
     .addOption(new Option("--pc-version <version>", "Product catalog version for the code sample (v1 or v2)").hideHelp())
     .option("--allow-write", "Allow this write on a live site without a confirmation prompt")
     .addOption(new Option("-y, --yes", "Deprecated alias for --allow-write").hideHelp())
-    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs quote edit-one-time-quote\n")
+    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs quote edit-one-time-quote --pc-version v1\n")
     .action(async (id: string | undefined, json: string | undefined, opts: { data?: string[]; codeSample?: string; pcVersion?: string; allowWrite?: boolean; yes?: boolean }, command: Command) => {
       const resource = takeResourceId(id, json, command);
       const params = await loadOperationParams(opts.data ?? [], resource.fromStdin, command, { method: "POST", jsonInput: false, opIdV2: "", opIdV1: "edit_quote_for_one-time_charges", pcVersionFlag: opts.pcVersion });
@@ -295,6 +305,7 @@ export function registerQuote(parent: Command): void {
 
   cmd
     .command("edit-update-subscription-quote")
+    .alias("edit-quote-for-updating-a-subscription")
     .argument("[quote-id]", "The quote number.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Edit quote for updating a subscription")
@@ -303,7 +314,7 @@ export function registerQuote(parent: Command): void {
     .addOption(new Option("--pc-version <version>", "Product catalog version for the code sample (v1 or v2)").hideHelp())
     .option("--allow-write", "Allow this write on a live site without a confirmation prompt")
     .addOption(new Option("-y, --yes", "Deprecated alias for --allow-write").hideHelp())
-    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs quote edit-update-subscription-quote\n")
+    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs quote edit-update-subscription-quote --pc-version v1\n")
     .action(async (id: string | undefined, json: string | undefined, opts: { data?: string[]; codeSample?: string; pcVersion?: string; allowWrite?: boolean; yes?: boolean }, command: Command) => {
       const resource = takeResourceId(id, json, command);
       const params = await loadOperationParams(opts.data ?? [], resource.fromStdin, command, { method: "POST", jsonInput: false, opIdV2: "", opIdV1: "edit_quote_for_updating_a_subscription", pcVersionFlag: opts.pcVersion });
@@ -372,6 +383,7 @@ export function registerQuote(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-quotes")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List quotes")
     .option("-d, --data <pairs...>", "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted.")
@@ -394,6 +406,7 @@ export function registerQuote(parent: Command): void {
 
   cmd
     .command("pdf")
+    .alias("retrieve-quote-as-pdf")
     .argument("[quote-id]", "The quote number.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve a quote as PDF")
@@ -416,6 +429,7 @@ export function registerQuote(parent: Command): void {
 
   cmd
     .command("quote-line-groups-for-quote")
+    .alias("list-quote-line-groups")
     .argument("[quote-id]", "The quote number.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List quote line groups")
@@ -463,6 +477,7 @@ export function registerQuote(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-a-quote")
     .argument("[quote-id]", "The quote number.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve a quote")
@@ -579,6 +594,7 @@ export function registerQuote(parent: Command): void {
 
   cmd
     .command("update-status")
+    .alias("update-quote-status")
     .argument("[quote-id]", "The quote number.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Update quote status")
@@ -604,6 +620,7 @@ export function registerQuote(parent: Command): void {
 
   cmd
     .command("update-subscription-quote")
+    .alias("create-quote-for-updating-a-subscription")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create quote for updating a subscription")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -611,7 +628,7 @@ export function registerQuote(parent: Command): void {
     .addOption(new Option("--pc-version <version>", "Product catalog version for the code sample (v1 or v2)").hideHelp())
     .option("--allow-write", "Allow this write on a live site without a confirmation prompt")
     .addOption(new Option("-y, --yes", "Deprecated alias for --allow-write").hideHelp())
-    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs quote update-subscription-quote\n")
+    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs quote update-subscription-quote --pc-version v1\n")
     .action(async (json: string | undefined, opts: { data?: string[]; codeSample?: string; pcVersion?: string; allowWrite?: boolean; yes?: boolean }, command: Command) => {
       const fromStdin = readJsonMarker(json, command);
       const params = await loadOperationParams(opts.data ?? [], fromStdin, command, { method: "POST", jsonInput: false, opIdV2: "", opIdV1: "create_quote_for_updating_a_subscription", pcVersionFlag: opts.pcVersion });
@@ -627,6 +644,7 @@ export function registerQuote(parent: Command): void {
 
   cmd
     .command("update-subscription-quote-for-items")
+    .alias("create-a-quote-for-update-subscription-items")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create a quote for subscription update")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")

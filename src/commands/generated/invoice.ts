@@ -18,6 +18,7 @@ export function registerInvoice(parent: Command): void {
 
   cmd
     .command("add-addon-charge")
+    .alias("add-non-recurring-addon-to-a-pending-invoice")
     .argument("[invoice-id]", "The invoice number.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Add non-recurring addon to a pending invoice")
@@ -26,7 +27,7 @@ export function registerInvoice(parent: Command): void {
     .addOption(new Option("--pc-version <version>", "Product catalog version for the code sample (v1 or v2)").hideHelp())
     .option("--allow-write", "Allow this write on a live site without a confirmation prompt")
     .addOption(new Option("-y, --yes", "Deprecated alias for --allow-write").hideHelp())
-    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs invoice add-addon-charge\n")
+    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs invoice add-addon-charge --pc-version v1\n")
     .action(async (id: string | undefined, json: string | undefined, opts: { data?: string[]; codeSample?: string; pcVersion?: string; allowWrite?: boolean; yes?: boolean }, command: Command) => {
       const resource = takeResourceId(id, json, command);
       const params = await loadOperationParams(opts.data ?? [], resource.fromStdin, command, { method: "POST", jsonInput: false, opIdV2: "", opIdV1: "add_non-recurring_addon_to_a_pending_invoice", pcVersionFlag: opts.pcVersion });
@@ -44,6 +45,7 @@ export function registerInvoice(parent: Command): void {
 
   cmd
     .command("add-charge")
+    .alias("add-one-time-charge-to-a-pending-invoice")
     .argument("[invoice-id]", "The invoice number.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Add one-time charge to a pending invoice")
@@ -69,6 +71,7 @@ export function registerInvoice(parent: Command): void {
 
   cmd
     .command("add-charge-item")
+    .alias("add-a-charge-item-to-a-pending-invoice")
     .argument("[invoice-id]", "The invoice number.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Add a charge-item to a pending invoice")
@@ -95,6 +98,7 @@ export function registerInvoice(parent: Command): void {
 
   cmd
     .command("apply-credits")
+    .alias("apply-credits-for-an-invoice")
     .argument("[invoice-id]", "The invoice number.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Apply credits for an invoice")
@@ -120,6 +124,7 @@ export function registerInvoice(parent: Command): void {
 
   cmd
     .command("apply-payments")
+    .alias("apply-payments-for-an-invoice")
     .argument("[invoice-id]", "The invoice number.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Apply payments for an invoice")
@@ -145,6 +150,7 @@ export function registerInvoice(parent: Command): void {
 
   cmd
     .command("apply-payment-schedule-scheme")
+    .alias("apply-payment-schedule-scheme-to-an-invoice")
     .argument("[invoice-id]", "The invoice number.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Apply payment schedule scheme to an invoice")
@@ -171,6 +177,7 @@ export function registerInvoice(parent: Command): void {
 
   cmd
     .command("charge")
+    .alias("create-invoice-for-a-one-time-charge")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create invoice for a one-time charge")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -178,7 +185,7 @@ export function registerInvoice(parent: Command): void {
     .addOption(new Option("--pc-version <version>", "Product catalog version for the code sample (v1 or v2)").hideHelp())
     .option("--allow-write", "Allow this write on a live site without a confirmation prompt")
     .addOption(new Option("-y, --yes", "Deprecated alias for --allow-write").hideHelp())
-    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs invoice charge\n")
+    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs invoice charge --pc-version v1\n")
     .action(async (json: string | undefined, opts: { data?: string[]; codeSample?: string; pcVersion?: string; allowWrite?: boolean; yes?: boolean }, command: Command) => {
       const fromStdin = readJsonMarker(json, command);
       const params = await loadOperationParams(opts.data ?? [], fromStdin, command, { method: "POST", jsonInput: false, opIdV2: "", opIdV1: "create_invoice_for_a_one-time_charge", pcVersionFlag: opts.pcVersion });
@@ -194,6 +201,7 @@ export function registerInvoice(parent: Command): void {
 
   cmd
     .command("charge-addon")
+    .alias("create-invoice-for-a-non-recurring-addon")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create invoice for a non-recurring addon")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -201,7 +209,7 @@ export function registerInvoice(parent: Command): void {
     .addOption(new Option("--pc-version <version>", "Product catalog version for the code sample (v1 or v2)").hideHelp())
     .option("--allow-write", "Allow this write on a live site without a confirmation prompt")
     .addOption(new Option("-y, --yes", "Deprecated alias for --allow-write").hideHelp())
-    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs invoice charge-addon\n")
+    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs invoice charge-addon --pc-version v1\n")
     .action(async (json: string | undefined, opts: { data?: string[]; codeSample?: string; pcVersion?: string; allowWrite?: boolean; yes?: boolean }, command: Command) => {
       const fromStdin = readJsonMarker(json, command);
       const params = await loadOperationParams(opts.data ?? [], fromStdin, command, { method: "POST", jsonInput: false, opIdV2: "", opIdV1: "create_invoice_for_a_non-recurring_addon", pcVersionFlag: opts.pcVersion });
@@ -217,6 +225,7 @@ export function registerInvoice(parent: Command): void {
 
   cmd
     .command("close")
+    .alias("close-a-pending-invoice")
     .argument("[invoice-id]", "The invoice number.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Close a pending invoice")
@@ -242,6 +251,7 @@ export function registerInvoice(parent: Command): void {
 
   cmd
     .command("collect-payment")
+    .alias("collect-payment-for-an-invoice")
     .argument("[invoice-id]", "The invoice number.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Collect payment for an invoice")
@@ -267,6 +277,7 @@ export function registerInvoice(parent: Command): void {
 
   cmd
     .command("create")
+    .alias("create-an-invoice")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create an invoice")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -274,7 +285,7 @@ export function registerInvoice(parent: Command): void {
     .addOption(new Option("--pc-version <version>", "Product catalog version for the code sample (v1 or v2)").hideHelp())
     .option("--allow-write", "Allow this write on a live site without a confirmation prompt")
     .addOption(new Option("-y, --yes", "Deprecated alias for --allow-write").hideHelp())
-    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs invoice create\n")
+    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs invoice create --pc-version v1\n")
     .action(async (json: string | undefined, opts: { data?: string[]; codeSample?: string; pcVersion?: string; allowWrite?: boolean; yes?: boolean }, command: Command) => {
       const fromStdin = readJsonMarker(json, command);
       const params = await loadOperationParams(opts.data ?? [], fromStdin, command, { method: "POST", jsonInput: false, opIdV2: "", opIdV1: "create_an_invoice", pcVersionFlag: opts.pcVersion });
@@ -312,6 +323,7 @@ export function registerInvoice(parent: Command): void {
 
   cmd
     .command("create-for-charge-items-and-charges")
+    .alias("create-invoice-for-items-and-one-time-charges")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create invoice for items and one-time charges")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -335,6 +347,7 @@ export function registerInvoice(parent: Command): void {
 
   cmd
     .command("delete")
+    .alias("delete-an-invoice")
     .argument("[invoice-id]", "The invoice number.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Delete an invoice")
@@ -385,6 +398,7 @@ export function registerInvoice(parent: Command): void {
 
   cmd
     .command("download-einvoice")
+    .alias("download-e-invoice")
     .argument("[invoice-id]", "The invoice number.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Download e-invoice")
@@ -473,6 +487,7 @@ export function registerInvoice(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-invoices")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List invoices")
     .option("-d, --data <pairs...>", "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted.")
@@ -514,6 +529,7 @@ export function registerInvoice(parent: Command): void {
 
   cmd
     .command("pause-dunning")
+    .alias("pause-dunning-for-invoice")
     .argument("[invoice-id]", "The invoice number.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Pause dunning for invoice")
@@ -539,6 +555,7 @@ export function registerInvoice(parent: Command): void {
 
   cmd
     .command("payment-schedules")
+    .alias("retrieve-payment-schedules-for-an-invoice")
     .argument("[invoice-id]", "The invoice number.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve payment schedules for an invoice")
@@ -562,6 +579,7 @@ export function registerInvoice(parent: Command): void {
 
   cmd
     .command("pdf")
+    .alias("retrieve-invoice-as-pdf")
     .argument("[invoice-id]", "The invoice number.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve invoice as PDF")
@@ -584,6 +602,7 @@ export function registerInvoice(parent: Command): void {
 
   cmd
     .command("record-payment")
+    .alias("record-an-invoice-payment")
     .argument("[invoice-id]", "The invoice number.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Record an invoice payment")
@@ -609,6 +628,7 @@ export function registerInvoice(parent: Command): void {
 
   cmd
     .command("record-refund")
+    .alias("record-refund-for-an-invoice")
     .argument("[invoice-id]", "The invoice number.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Record refund for an invoice")
@@ -634,6 +654,7 @@ export function registerInvoice(parent: Command): void {
 
   cmd
     .command("record-tax-withheld")
+    .alias("record-tax-withheld-for-an-invoice")
     .argument("[invoice-id]", "The invoice number.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Record tax withheld for an invoice")
@@ -659,6 +680,7 @@ export function registerInvoice(parent: Command): void {
 
   cmd
     .command("refund")
+    .alias("refund-an-invoice")
     .argument("[invoice-id]", "The invoice number.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Refund an invoice")
@@ -684,6 +706,7 @@ export function registerInvoice(parent: Command): void {
 
   cmd
     .command("remove-credit-note")
+    .alias("remove-credit-note-from-an-invoice")
     .argument("[invoice-id]", "The invoice number.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Remove credit note from an invoice")
@@ -709,6 +732,7 @@ export function registerInvoice(parent: Command): void {
 
   cmd
     .command("remove-payment")
+    .alias("remove-payment-from-an-invoice")
     .argument("[invoice-id]", "The invoice number.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Remove payment from an invoice")
@@ -734,6 +758,7 @@ export function registerInvoice(parent: Command): void {
 
   cmd
     .command("remove-payment-schedule-scheme")
+    .alias("remove-payment-schedule-scheme-from-an-invoice")
     .argument("[invoice-id]", "The invoice number.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Remove payment schedule scheme from an invoice")
@@ -760,6 +785,7 @@ export function registerInvoice(parent: Command): void {
 
   cmd
     .command("remove-tax-withheld")
+    .alias("remove-tax-withheld-for-an-invoice")
     .argument("[invoice-id]", "The invoice number.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Remove tax withheld for an invoice")
@@ -785,6 +811,7 @@ export function registerInvoice(parent: Command): void {
 
   cmd
     .command("resend-einvoice")
+    .alias("resend-failed-einvoice-in-invoices")
     .argument("[invoice-id]", "The invoice number.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Resend failed einvoice in invoices")
@@ -810,6 +837,7 @@ export function registerInvoice(parent: Command): void {
 
   cmd
     .command("resume-dunning")
+    .alias("resume-dunning-for-invoice")
     .argument("[invoice-id]", "The invoice number.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Resume dunning for invoice")
@@ -835,6 +863,7 @@ export function registerInvoice(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-an-invoice")
     .argument("[invoice-id]", "The invoice number.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve an invoice")
@@ -857,6 +886,7 @@ export function registerInvoice(parent: Command): void {
 
   cmd
     .command("send-einvoice")
+    .alias("send-an-einvoice-for-invoices")
     .argument("[invoice-id]", "The invoice number.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Send an einvoice for invoices")
@@ -882,6 +912,7 @@ export function registerInvoice(parent: Command): void {
 
   cmd
     .command("send-email")
+    .alias("send-invoice-email")
     .argument("[invoice-id]", "The invoice number.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Send Invoice Email")
@@ -907,6 +938,7 @@ export function registerInvoice(parent: Command): void {
 
   cmd
     .command("stop-dunning")
+    .alias("stop-dunning-for-invoice")
     .argument("[invoice-id]", "The invoice number.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Stop dunning for invoice")
@@ -957,6 +989,7 @@ export function registerInvoice(parent: Command): void {
 
   cmd
     .command("update-details")
+    .alias("update-invoice-details")
     .argument("[invoice-id]", "The invoice number.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Update invoice details")
@@ -982,6 +1015,7 @@ export function registerInvoice(parent: Command): void {
 
   cmd
     .command("void-before-capture")
+    .alias("void-authorizations-before-capture")
     .argument("[invoice-id]", "The invoice number.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Void authorizations before capture")
@@ -1007,6 +1041,7 @@ export function registerInvoice(parent: Command): void {
 
   cmd
     .command("void-invoice")
+    .alias("void-an-invoice")
     .argument("[invoice-id]", "The invoice number.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Void an invoice")
@@ -1032,6 +1067,7 @@ export function registerInvoice(parent: Command): void {
 
   cmd
     .command("write-off")
+    .alias("write-off-an-invoice")
     .argument("[invoice-id]", "The invoice number.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Write off an invoice")

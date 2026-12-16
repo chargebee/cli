@@ -19,6 +19,7 @@ export function registerPaymentSource(parent: Command): void {
 
   cmd
     .command("create-bank-account")
+    .alias("create-a-bank-account-payment-source")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create a bank account payment source")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -41,6 +42,7 @@ export function registerPaymentSource(parent: Command): void {
 
   cmd
     .command("create-card")
+    .alias("create-a-card-payment-source")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create a card payment source")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -107,6 +109,7 @@ export function registerPaymentSource(parent: Command): void {
 
   cmd
     .command("create-using-temp-token")
+    .alias("create-using-gateway-temporary-token")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create using gateway temporary token")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -129,6 +132,7 @@ export function registerPaymentSource(parent: Command): void {
 
   cmd
     .command("create-using-token")
+    .alias("create-using-chargebee-token")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create using Chargebee token")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -151,6 +155,7 @@ export function registerPaymentSource(parent: Command): void {
 
   cmd
     .command("create-voucher-payment-source")
+    .alias("create-a-voucher-payment-method")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create a voucher payment method")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -173,6 +178,7 @@ export function registerPaymentSource(parent: Command): void {
 
   cmd
     .command("delete")
+    .alias("delete-a-payment-source")
     .argument("[cust-payment-source-id]", "Cust payment source identifier.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Delete a payment source")
@@ -198,6 +204,7 @@ export function registerPaymentSource(parent: Command): void {
 
   cmd
     .command("delete-local")
+    .alias("local-delete-a-payment-source")
     .argument("[cust-payment-source-id]", "Cust payment source identifier.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Local delete a payment source")
@@ -248,6 +255,7 @@ export function registerPaymentSource(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-payment-sources")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List payment sources")
     .option("-d, --data <pairs...>", "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted.")
@@ -270,6 +278,7 @@ export function registerPaymentSource(parent: Command): void {
 
   cmd
     .command("list-gateway-tokens-for-payment-source")
+    .alias("list-gateway-payment-method-tokens-for-a-payment-source")
     .argument("[cust-payment-source-id]", "Cust payment source identifier.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List Gateway Payment Method Tokens For A Payment Source")
@@ -292,6 +301,7 @@ export function registerPaymentSource(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-a-payment-source")
     .argument("[cust-payment-source-id]", "Cust payment source identifier.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve a payment source")
@@ -339,6 +349,7 @@ export function registerPaymentSource(parent: Command): void {
 
   cmd
     .command("update-bank-account")
+    .alias("update-a-bank-account-payment-source")
     .argument("[cust-payment-source-id]", "Cust payment source identifier.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Update a bank account payment source")
@@ -364,6 +375,7 @@ export function registerPaymentSource(parent: Command): void {
 
   cmd
     .command("update-card")
+    .alias("update-a-card-payment-source")
     .argument("[cust-payment-source-id]", "Cust payment source identifier.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Update a card payment source")
@@ -389,6 +401,7 @@ export function registerPaymentSource(parent: Command): void {
 
   cmd
     .command("verify-bank-account")
+    .alias("verify-bank-account-payment-source")
     .argument("[cust-payment-source-id]", "Cust payment source identifier.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Verify bank account payment source")

@@ -18,6 +18,7 @@ export function registerTransaction(parent: Command): void {
 
   cmd
     .command("create-authorization")
+    .alias("create-an-authorization-payment")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create an authorization payment")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -40,6 +41,7 @@ export function registerTransaction(parent: Command): void {
 
   cmd
     .command("delete-offline-transaction")
+    .alias("delete-an-offline-transaction")
     .argument("[transaction-id]", "Uniquely identifies the transaction.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Delete an offline transaction")
@@ -65,6 +67,7 @@ export function registerTransaction(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-transactions")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List transactions")
     .option("-d, --data <pairs...>", "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted.")
@@ -87,6 +90,7 @@ export function registerTransaction(parent: Command): void {
 
   cmd
     .command("payments-for-invoice")
+    .alias("list-payments-for-an-invoice")
     .argument("[invoice-id]", "The invoice number.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List payments for an invoice")
@@ -109,6 +113,7 @@ export function registerTransaction(parent: Command): void {
 
   cmd
     .command("reconcile")
+    .alias("reconcile-transaction")
     .argument("[transaction-id]", "Uniquely identifies the transaction.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Reconcile transaction")
@@ -134,6 +139,7 @@ export function registerTransaction(parent: Command): void {
 
   cmd
     .command("record-refund")
+    .alias("record-an-offline-refund")
     .argument("[transaction-id]", "Uniquely identifies the transaction.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Record an offline refund")
@@ -159,6 +165,7 @@ export function registerTransaction(parent: Command): void {
 
   cmd
     .command("refund")
+    .alias("refund-a-payment")
     .argument("[transaction-id]", "Uniquely identifies the transaction.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Refund a payment")
@@ -184,6 +191,7 @@ export function registerTransaction(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-a-transaction")
     .argument("[transaction-id]", "Uniquely identifies the transaction.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve a transaction")
@@ -250,6 +258,7 @@ export function registerTransaction(parent: Command): void {
 
   cmd
     .command("void-transaction")
+    .alias("void-an-authorization-transaction")
     .argument("[transaction-id]", "Uniquely identifies the transaction.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Void an authorization transaction")

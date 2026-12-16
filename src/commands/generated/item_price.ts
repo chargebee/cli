@@ -19,6 +19,7 @@ export function registerItemPrice(parent: Command): void {
 
   cmd
     .command("create")
+    .alias("create-an-item-price")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create an item price")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -42,6 +43,7 @@ export function registerItemPrice(parent: Command): void {
 
   cmd
     .command("delete")
+    .alias("delete-an-item-price")
     .argument("[item-price-id]", "The identifier for the item price.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Delete an item price")
@@ -68,6 +70,7 @@ export function registerItemPrice(parent: Command): void {
 
   cmd
     .command("find-applicable-item-prices")
+    .alias("list-applicable-item-prices-for-a-plan-item-price")
     .argument("[item-price-id]", "The identifier for the item price.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List applicable item prices for a plan-item price")
@@ -91,6 +94,7 @@ export function registerItemPrice(parent: Command): void {
 
   cmd
     .command("find-applicable-items")
+    .alias("list-applicable-items-for-a-plan-item-price")
     .argument("[item-price-id]", "The identifier for the item price.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List applicable items for a plan-item price")
@@ -114,6 +118,7 @@ export function registerItemPrice(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-item-prices")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List item prices")
     .option("-d, --data <pairs...>", "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted.")
@@ -137,6 +142,7 @@ export function registerItemPrice(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-an-item-price")
     .argument("[item-price-id]", "The identifier for the item price.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve an item price")
@@ -160,6 +166,7 @@ export function registerItemPrice(parent: Command): void {
 
   cmd
     .command("update")
+    .alias("update-an-item-price")
     .argument("[item-price-id]", "The identifier for the item price.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Update an item price")

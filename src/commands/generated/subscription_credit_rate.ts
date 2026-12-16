@@ -18,6 +18,7 @@ export function registerSubscriptionCreditRate(parent: Command): void {
 
   cmd
     .command("list-subscription-credit-rates-for-subscription")
+    .alias("list-credit-rates-for-a-subscription")
     .argument("[subscription-id]", "The unique identifier of the subscription resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List credit rates for a subscription")

@@ -18,6 +18,7 @@ export function registerTimeMachine(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-a-time-machine")
     .argument("[time-machine-name]", "Time machine name identifier.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve a time machine")

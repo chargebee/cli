@@ -18,6 +18,7 @@ export function registerDispute(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-disputes")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List Disputes")
     .option("-d, --data <pairs...>", "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted.")
@@ -40,6 +41,7 @@ export function registerDispute(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-a-dispute")
     .argument("[dispute-id]", "Uniquely identifies the dispute.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve A Dispute")

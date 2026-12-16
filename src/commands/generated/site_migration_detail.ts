@@ -19,6 +19,7 @@ export function registerSiteMigrationDetail(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-site-migration-details")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List site migration details")
     .option("-d, --data <pairs...>", "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted.")

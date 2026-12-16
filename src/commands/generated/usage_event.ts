@@ -16,6 +16,7 @@ export function registerUsageEvent(parent: Command): void {
 
   cmd
     .command("batch-ingest")
+    .alias("ingest-usages-in-batch")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Ingest usage events in batch")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -39,6 +40,7 @@ export function registerUsageEvent(parent: Command): void {
 
   cmd
     .command("create")
+    .alias("create-a-usage-event")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Ingest a usage event")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")

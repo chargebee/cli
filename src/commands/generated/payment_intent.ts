@@ -18,6 +18,7 @@ export function registerPaymentIntent(parent: Command): void {
 
   cmd
     .command("create")
+    .alias("create-a-payment-intent")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create a payment intent")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -40,6 +41,7 @@ export function registerPaymentIntent(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-a-payment-intent")
     .argument("[payment-intent-id]", "Identifier for PaymentIntent.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve a payment intent")
@@ -62,6 +64,7 @@ export function registerPaymentIntent(parent: Command): void {
 
   cmd
     .command("update")
+    .alias("update-a-payment-intent")
     .argument("[payment-intent-id]", "Identifier for PaymentIntent.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Update a payment intent")

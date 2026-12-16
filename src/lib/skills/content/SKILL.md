@@ -20,7 +20,7 @@ chargebee docs events webhook/<event_type>                 # one webhook event: 
 chargebee <resource> <operation> --code-sample <language>  # the exact SDK call, without running it
 ```
 
-- A CLI operation is its SDK method in kebab-case: `invoice.voidInvoice()` is `chargebee invoice void-invoice`. Docs page names come from page titles (`void-an-invoice`); `chargebee docs` accepts most CLI names. More in [references/commands.md](references/commands.md#documentation).
+- A CLI operation is its SDK method in kebab-case: `invoice.voidInvoice()` is `chargebee invoice void-invoice`. Its docs page name (`void-an-invoice`) and SDK spellings (`voidInvoice`, `void_invoice`) run the same command, and `chargebee docs` takes every one of these names. More in [references/commands.md](references/commands.md#documentation).
 - Run one `chargebee docs` command at a time: a page can be about 30 KB, and agent tools cut long output.
 - Keep stderr visible. When a name is wrong, the error lists the valid ones.
 

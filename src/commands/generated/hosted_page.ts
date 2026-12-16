@@ -19,6 +19,7 @@ export function registerHostedPage(parent: Command): void {
 
   cmd
     .command("accept-quote")
+    .alias("accept-a-quote")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Accept a quote")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -38,6 +39,7 @@ export function registerHostedPage(parent: Command): void {
 
   cmd
     .command("acknowledge")
+    .alias("acknowledge-a-hosted-page")
     .argument("[hosted-page-id]", "Unique identifier generated for each hosted page requested.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Acknowledge a hosted page")
@@ -63,12 +65,13 @@ export function registerHostedPage(parent: Command): void {
 
   cmd
     .command("checkout-existing")
+    .alias("checkout-existing-subscription")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Checkout existing subscription")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
     .option("-s, --code-sample <lang>", "Generate code sample (curl, python, nodejs, go, ruby, java, php, dotnet, list)")
     .addOption(new Option("--pc-version <version>", "Product catalog version for the code sample (v1 or v2)").hideHelp())
-    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs hosted-page checkout-existing\n")
+    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs hosted-page checkout-existing --pc-version v1\n")
     .action(async (json: string | undefined, opts: { data?: string[]; codeSample?: string; pcVersion?: string }, command: Command) => {
       const fromStdin = readJsonMarker(json, command);
       const params = await loadOperationParams(opts.data ?? [], fromStdin, command, { method: "POST", jsonInput: false, opIdV2: "", opIdV1: "checkout_existing_subscription", pcVersionFlag: opts.pcVersion });
@@ -83,6 +86,7 @@ export function registerHostedPage(parent: Command): void {
 
   cmd
     .command("checkout-existing-for-items")
+    .alias("create-checkout-to-update-a-subscription")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create checkout to update a subscription")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -103,12 +107,13 @@ export function registerHostedPage(parent: Command): void {
 
   cmd
     .command("checkout-gift")
+    .alias("checkout-gift-subscription")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Checkout gift subscription")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
     .option("-s, --code-sample <lang>", "Generate code sample (curl, python, nodejs, go, ruby, java, php, dotnet, list)")
     .addOption(new Option("--pc-version <version>", "Product catalog version for the code sample (v1 or v2)").hideHelp())
-    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs hosted-page checkout-gift\n")
+    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs hosted-page checkout-gift --pc-version v1\n")
     .action(async (json: string | undefined, opts: { data?: string[]; codeSample?: string; pcVersion?: string }, command: Command) => {
       const fromStdin = readJsonMarker(json, command);
       const params = await loadOperationParams(opts.data ?? [], fromStdin, command, { method: "POST", jsonInput: false, opIdV2: "", opIdV1: "checkout_gift_subscription", pcVersionFlag: opts.pcVersion });
@@ -123,6 +128,7 @@ export function registerHostedPage(parent: Command): void {
 
   cmd
     .command("checkout-gift-for-items")
+    .alias("checkout-gift-subscription-for-items")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Checkout gift subscription for items")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -143,12 +149,13 @@ export function registerHostedPage(parent: Command): void {
 
   cmd
     .command("checkout-new")
+    .alias("checkout-new-subscription")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Checkout new subscription")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
     .option("-s, --code-sample <lang>", "Generate code sample (curl, python, nodejs, go, ruby, java, php, dotnet, list)")
     .addOption(new Option("--pc-version <version>", "Product catalog version for the code sample (v1 or v2)").hideHelp())
-    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs hosted-page checkout-new\n")
+    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs hosted-page checkout-new --pc-version v1\n")
     .action(async (json: string | undefined, opts: { data?: string[]; codeSample?: string; pcVersion?: string }, command: Command) => {
       const fromStdin = readJsonMarker(json, command);
       const params = await loadOperationParams(opts.data ?? [], fromStdin, command, { method: "POST", jsonInput: false, opIdV2: "", opIdV1: "checkout_new_subscription", pcVersionFlag: opts.pcVersion });
@@ -163,6 +170,7 @@ export function registerHostedPage(parent: Command): void {
 
   cmd
     .command("checkout-new-for-items")
+    .alias("create-checkout-for-a-new-subscription")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create checkout for a new subscription")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -183,12 +191,13 @@ export function registerHostedPage(parent: Command): void {
 
   cmd
     .command("checkout-one-time")
+    .alias("checkout-one-time-payments")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Checkout one-time payments")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
     .option("-s, --code-sample <lang>", "Generate code sample (curl, python, nodejs, go, ruby, java, php, dotnet, list)")
     .addOption(new Option("--pc-version <version>", "Product catalog version for the code sample (v1 or v2)").hideHelp())
-    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs hosted-page checkout-one-time\n")
+    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs hosted-page checkout-one-time --pc-version v1\n")
     .action(async (json: string | undefined, opts: { data?: string[]; codeSample?: string; pcVersion?: string }, command: Command) => {
       const fromStdin = readJsonMarker(json, command);
       const params = await loadOperationParams(opts.data ?? [], fromStdin, command, { method: "POST", jsonInput: false, opIdV2: "", opIdV1: "checkout_one-time_payments", pcVersionFlag: opts.pcVersion });
@@ -203,6 +212,7 @@ export function registerHostedPage(parent: Command): void {
 
   cmd
     .command("checkout-one-time-for-items")
+    .alias("checkout-charge-items-and-one-time-charges")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Checkout charge-items and one-time charges")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -223,6 +233,7 @@ export function registerHostedPage(parent: Command): void {
 
   cmd
     .command("claim-gift")
+    .alias("claim-a-gift-subscription")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Claim a gift subscription")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -261,6 +272,7 @@ export function registerHostedPage(parent: Command): void {
 
   cmd
     .command("events")
+    .alias("notify-an-event")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Notify an event")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -302,6 +314,7 @@ export function registerHostedPage(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-hosted-pages")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List hosted pages")
     .option("-d, --data <pairs...>", "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted.")
@@ -343,6 +356,7 @@ export function registerHostedPage(parent: Command): void {
 
   cmd
     .command("pre-cancel")
+    .alias("create-a-pre-cancel-hosted-page")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create a pre-cancel hosted page")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -362,6 +376,7 @@ export function registerHostedPage(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-a-hosted-page")
     .argument("[hosted-page-id]", "Unique identifier generated for each hosted page requested.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve a hosted page")
@@ -384,6 +399,7 @@ export function registerHostedPage(parent: Command): void {
 
   cmd
     .command("retrieve-agreement-pdf")
+    .alias("retrieve-direct-debit-agreement-pdf")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve direct debit agreement PDF")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -441,6 +457,7 @@ export function registerHostedPage(parent: Command): void {
 
   cmd
     .command("view-voucher")
+    .alias("create-a-hosted-page-to-view-boleto-vouchers")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create a hosted page to view Boleto vouchers")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")

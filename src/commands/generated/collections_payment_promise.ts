@@ -18,6 +18,7 @@ export function registerCollectionsPaymentPromise(parent: Command): void {
 
   cmd
     .command("cancel")
+    .alias("cancel-a-collections-payment-promise")
     .argument("[collections-payment-promise-id]", "Unique identifier of the collections payment promise.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Cancel a collections payment promise")
@@ -43,6 +44,7 @@ export function registerCollectionsPaymentPromise(parent: Command): void {
 
   cmd
     .command("create-collections-payment-promise")
+    .alias("create-a-collections-payment-promise")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create a collections payment promise")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -84,6 +86,7 @@ export function registerCollectionsPaymentPromise(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-a-payment-promise")
     .argument("[collections-payment-promise-id]", "Unique identifier of the collections payment promise.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve a payment promise")
@@ -106,6 +109,7 @@ export function registerCollectionsPaymentPromise(parent: Command): void {
 
   cmd
     .command("update-collections-payment-promise")
+    .alias("update-a-collections-payment-promise")
     .argument("[collections-payment-promise-id]", "Unique identifier of the collections payment promise.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Update a collections payment promise")

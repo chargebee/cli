@@ -16,6 +16,7 @@ export function registerPromotionalGrant(parent: Command): void {
 
   cmd
     .command("promotional-grants")
+    .alias("create-promotional-grant")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create Promotional Grant")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")

@@ -18,6 +18,7 @@ export function registerFeature(parent: Command): void {
 
   cmd
     .command("activate")
+    .alias("activate-a-feature")
     .argument("[feature-id]", "A unique and immutable identifier for the feature.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Activate a feature")
@@ -44,6 +45,7 @@ export function registerFeature(parent: Command): void {
 
   cmd
     .command("archive")
+    .alias("archive-a-feature")
     .argument("[feature-id]", "A unique and immutable identifier for the feature.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Archive a feature")
@@ -70,6 +72,7 @@ export function registerFeature(parent: Command): void {
 
   cmd
     .command("create")
+    .alias("create-a-feature")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create a feature")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -93,6 +96,7 @@ export function registerFeature(parent: Command): void {
 
   cmd
     .command("delete")
+    .alias("delete-a-feature")
     .argument("[feature-id]", "A unique and immutable identifier for the feature.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Delete a feature")
@@ -119,6 +123,7 @@ export function registerFeature(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-features")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List features")
     .option("-d, --data <pairs...>", "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted.")
@@ -142,6 +147,7 @@ export function registerFeature(parent: Command): void {
 
   cmd
     .command("reactivate")
+    .alias("reactivate-a-feature")
     .argument("[feature-id]", "A unique and immutable identifier for the feature.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Reactivate a feature")
@@ -168,6 +174,7 @@ export function registerFeature(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-a-feature")
     .argument("[feature-id]", "A unique and immutable identifier for the feature.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve a feature")
@@ -191,6 +198,7 @@ export function registerFeature(parent: Command): void {
 
   cmd
     .command("update")
+    .alias("update-a-feature")
     .argument("[feature-id]", "A unique and immutable identifier for the feature.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Update a feature")

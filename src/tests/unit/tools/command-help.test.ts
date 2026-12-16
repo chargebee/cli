@@ -88,6 +88,10 @@ describe("operation help examples", () => {
     );
   });
 
+  it("points a Product Catalog 1.0-only operation at its 1.0 docs page", () => {
+    expect(operationHelp("subscription", "update", true, undefined, true)).toContain("chargebee docs subscription update --pc-version v1\n");
+  });
+
   it("does not advertise unavailable code generation", () => {
     const help = operationHelp("customer", "retrieve", false, ["<customer-id>"]);
     expect(help).toContain("chargebee customer retrieve '<customer-id>'");

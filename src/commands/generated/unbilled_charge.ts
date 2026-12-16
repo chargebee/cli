@@ -19,6 +19,7 @@ export function registerUnbilledCharge(parent: Command): void {
 
   cmd
     .command("create")
+    .alias("create-unbilled-charges-for-item-subscription")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create unbilled charges for item subscription")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -42,6 +43,7 @@ export function registerUnbilledCharge(parent: Command): void {
 
   cmd
     .command("create-unbilled-charge")
+    .alias("create-unbilled-charges-for-a-subscription")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create unbilled charges for a subscription")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -49,7 +51,7 @@ export function registerUnbilledCharge(parent: Command): void {
     .addOption(new Option("--pc-version <version>", "Product catalog version for the code sample (v1 or v2)").hideHelp())
     .option("--allow-write", "Allow this write on a live site without a confirmation prompt")
     .addOption(new Option("-y, --yes", "Deprecated alias for --allow-write").hideHelp())
-    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs unbilled-charge create-unbilled-charge\n")
+    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs unbilled-charge create-unbilled-charge --pc-version v1\n")
     .action(async (json: string | undefined, opts: { data?: string[]; codeSample?: string; pcVersion?: string; allowWrite?: boolean; yes?: boolean }, command: Command) => {
       const fromStdin = readJsonMarker(json, command);
       const params = await loadOperationParams(opts.data ?? [], fromStdin, command, { method: "POST", jsonInput: false, opIdV2: "", opIdV1: "create_unbilled_charges_for_a_subscription", pcVersionFlag: opts.pcVersion });
@@ -65,6 +67,7 @@ export function registerUnbilledCharge(parent: Command): void {
 
   cmd
     .command("delete")
+    .alias("delete-an-unbilled-charge")
     .argument("[unbilled-charge-id]", "Uniquely identifies an unbilled charge.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Delete an unbilled charge")
@@ -90,6 +93,7 @@ export function registerUnbilledCharge(parent: Command): void {
 
   cmd
     .command("invoice-now-estimate")
+    .alias("create-an-estimate-for-unbilled-charges")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create an estimate for unbilled charges")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -112,6 +116,7 @@ export function registerUnbilledCharge(parent: Command): void {
 
   cmd
     .command("invoice-unbilled-charges")
+    .alias("create-an-invoice-for-unbilled-charges")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create an invoice for unbilled charges")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -134,6 +139,7 @@ export function registerUnbilledCharge(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-unbilled-charges")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List unbilled charges")
     .option("-d, --data <pairs...>", "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted.")

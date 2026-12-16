@@ -19,6 +19,7 @@ export function registerPromotionalCredit(parent: Command): void {
 
   cmd
     .command("add")
+    .alias("add-promotional-credits")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Add promotional credits")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -41,6 +42,7 @@ export function registerPromotionalCredit(parent: Command): void {
 
   cmd
     .command("deduct")
+    .alias("deduct-promotional-credits")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Deduct promotional credits")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -63,6 +65,7 @@ export function registerPromotionalCredit(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-promotional-credits")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List promotional credits")
     .option("-d, --data <pairs...>", "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted.")
@@ -85,6 +88,7 @@ export function registerPromotionalCredit(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-a-promotional-credit")
     .argument("[account-credit-id]", "Account credit identifier.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve a promotional credit")
@@ -107,6 +111,7 @@ export function registerPromotionalCredit(parent: Command): void {
 
   cmd
     .command("set")
+    .alias("set-promotional-credits")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Set promotional credits")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")

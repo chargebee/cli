@@ -18,6 +18,7 @@ export function registerGift(parent: Command): void {
 
   cmd
     .command("cancel")
+    .alias("cancel-a-gift")
     .argument("[gift-id]", "Uniquely identifies a gift")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Cancel a gift")
@@ -43,6 +44,7 @@ export function registerGift(parent: Command): void {
 
   cmd
     .command("claim")
+    .alias("claim-a-gift")
     .argument("[gift-id]", "Uniquely identifies a gift")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Claim a gift")
@@ -68,6 +70,7 @@ export function registerGift(parent: Command): void {
 
   cmd
     .command("create")
+    .alias("create-a-gift")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create a gift")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -75,7 +78,7 @@ export function registerGift(parent: Command): void {
     .addOption(new Option("--pc-version <version>", "Product catalog version for the code sample (v1 or v2)").hideHelp())
     .option("--allow-write", "Allow this write on a live site without a confirmation prompt")
     .addOption(new Option("-y, --yes", "Deprecated alias for --allow-write").hideHelp())
-    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs gift create\n")
+    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs gift create --pc-version v1\n")
     .action(async (json: string | undefined, opts: { data?: string[]; codeSample?: string; pcVersion?: string; allowWrite?: boolean; yes?: boolean }, command: Command) => {
       const fromStdin = readJsonMarker(json, command);
       const params = await loadOperationParams(opts.data ?? [], fromStdin, command, { method: "POST", jsonInput: false, opIdV2: "", opIdV1: "create_a_gift", pcVersionFlag: opts.pcVersion });
@@ -91,6 +94,7 @@ export function registerGift(parent: Command): void {
 
   cmd
     .command("create-for-items")
+    .alias("create-a-gift-subscription-for-items")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create a gift subscription for items")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -114,6 +118,7 @@ export function registerGift(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-gifts")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List gifts")
     .option("-d, --data <pairs...>", "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted.")
@@ -136,6 +141,7 @@ export function registerGift(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-a-gift")
     .argument("[gift-id]", "Uniquely identifies a gift")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve a gift")
@@ -158,6 +164,7 @@ export function registerGift(parent: Command): void {
 
   cmd
     .command("update-gift")
+    .alias("update-a-gift")
     .argument("[gift-id]", "Uniquely identifies a gift")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Update a gift")

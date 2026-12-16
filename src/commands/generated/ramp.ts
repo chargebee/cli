@@ -18,6 +18,7 @@ export function registerRamp(parent: Command): void {
 
   cmd
     .command("create-for-subscription")
+    .alias("create-a-ramp")
     .argument("[subscription-id]", "The unique identifier of the subscription resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create a subscription ramp")
@@ -44,6 +45,7 @@ export function registerRamp(parent: Command): void {
 
   cmd
     .command("delete")
+    .alias("delete-a-ramp")
     .argument("[ramp-id]", "A unique and immutable identifier for the ramp.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Delete a subscription ramp")
@@ -70,6 +72,7 @@ export function registerRamp(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-ramps")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List subscription ramps")
     .option("-d, --data <pairs...>", "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted.")
@@ -93,6 +96,7 @@ export function registerRamp(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-a-ramp")
     .argument("[ramp-id]", "A unique and immutable identifier for the ramp.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve a subscription ramp")
@@ -116,6 +120,7 @@ export function registerRamp(parent: Command): void {
 
   cmd
     .command("update")
+    .alias("update-a-subscription-ramp")
     .argument("[ramp-id]", "A unique and immutable identifier for the ramp.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Update a subscription ramp")

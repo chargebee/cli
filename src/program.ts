@@ -17,6 +17,7 @@ import { registerUpdateCommand } from "./commands/update.js";
 import { getCommandGroup, renderHelp } from "./commands/help.js";
 import { registerAll } from "./commands/generated/registry.js";
 import { configureCliErrors } from "./lib/cli-errors.js";
+import { configureCommandNames } from "./lib/command-names.js";
 import { setProfile } from "./lib/api/sdk.js";
 
 /**
@@ -77,5 +78,6 @@ export function buildProgram(version: string): Command {
 
   configureHelpStyle(program);
   configureJsonOutput(program);
+  configureCommandNames(program);
   return program;
 }

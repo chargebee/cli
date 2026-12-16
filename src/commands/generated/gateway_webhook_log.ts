@@ -19,6 +19,7 @@ export function registerGatewayWebhookLog(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-gateway-webhook-logs")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List gateway webhook logs")
     .option("-d, --data <pairs...>", "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted.")
@@ -41,6 +42,7 @@ export function registerGatewayWebhookLog(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-a-gateway-webhook-log")
     .argument("[gateway-webhook-log-webhook-id]", "Gateway webhook log webhook identifier.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve a gateway webhook log")

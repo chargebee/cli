@@ -17,6 +17,7 @@ export function registerCard(parent: Command): void {
 
   cmd
     .command("copy-card-for-customer")
+    .alias("copy-card")
     .argument("[customer-id]", "The unique identifier of the customer resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Copy card")
@@ -42,6 +43,7 @@ export function registerCard(parent: Command): void {
 
   cmd
     .command("delete-card-for-customer")
+    .alias("delete-card-for-a-customer")
     .argument("[customer-id]", "The unique identifier of the customer resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Delete card for a customer")
@@ -67,6 +69,7 @@ export function registerCard(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-card-for-a-customer")
     .argument("[customer-id]", "The unique identifier of the customer resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve card for a customer")
@@ -89,6 +92,7 @@ export function registerCard(parent: Command): void {
 
   cmd
     .command("switch-gateway-for-customer")
+    .alias("switch-gateway")
     .argument("[customer-id]", "The unique identifier of the customer resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Switch gateway")
@@ -114,6 +118,7 @@ export function registerCard(parent: Command): void {
 
   cmd
     .command("update-card-for-customer")
+    .alias("update-card-for-a-customer")
     .argument("[customer-id]", "The unique identifier of the customer resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Update card for a customer")

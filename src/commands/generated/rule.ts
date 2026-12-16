@@ -17,6 +17,7 @@ export function registerRule(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-rule-data")
     .argument("[rule-id]", "Rule identifier.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve rule data")

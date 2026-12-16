@@ -43,6 +43,7 @@ export function registerSubscription(parent: Command): void {
 
   cmd
     .command("cancel")
+    .alias("cancel-a-subscription")
     .argument("[subscription-id]", "A unique and immutable identifier for the subscription.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Cancel a subscription")
@@ -51,7 +52,7 @@ export function registerSubscription(parent: Command): void {
     .addOption(new Option("--pc-version <version>", "Product catalog version for the code sample (v1 or v2)").hideHelp())
     .option("--allow-write", "Allow this write on a live site without a confirmation prompt")
     .addOption(new Option("-y, --yes", "Deprecated alias for --allow-write").hideHelp())
-    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs subscription cancel\n")
+    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs subscription cancel --pc-version v1\n")
     .action(async (id: string | undefined, json: string | undefined, opts: { data?: string[]; codeSample?: string; pcVersion?: string; allowWrite?: boolean; yes?: boolean }, command: Command) => {
       const resource = takeResourceId(id, json, command);
       const params = await loadOperationParams(opts.data ?? [], resource.fromStdin, command, { method: "POST", jsonInput: false, opIdV2: "", opIdV1: "cancel_a_subscription", pcVersionFlag: opts.pcVersion });
@@ -69,6 +70,7 @@ export function registerSubscription(parent: Command): void {
 
   cmd
     .command("cancel-for-items")
+    .alias("cancel-subscription-for-items")
     .argument("[subscription-id]", "The unique identifier of the subscription resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Cancel a subscription")
@@ -128,7 +130,7 @@ export function registerSubscription(parent: Command): void {
     .addOption(new Option("--pc-version <version>", "Product catalog version for the code sample (v1 or v2)").hideHelp())
     .option("--allow-write", "Allow this write on a live site without a confirmation prompt")
     .addOption(new Option("-y, --yes", "Deprecated alias for --allow-write").hideHelp())
-    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs subscription charge-addon-at-term-end\n")
+    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs subscription charge-addon-at-term-end --pc-version v1\n")
     .action(async (id: string | undefined, json: string | undefined, opts: { data?: string[]; codeSample?: string; pcVersion?: string; allowWrite?: boolean; yes?: boolean }, command: Command) => {
       const resource = takeResourceId(id, json, command);
       const params = await loadOperationParams(opts.data ?? [], resource.fromStdin, command, { method: "POST", jsonInput: false, opIdV2: "", opIdV1: "charge_addon_at_term_end", pcVersionFlag: opts.pcVersion });
@@ -171,6 +173,7 @@ export function registerSubscription(parent: Command): void {
 
   cmd
     .command("contract-terms-for-subscription")
+    .alias("list-contract-terms-for-a-subscription")
     .argument("[subscription-id]", "The unique identifier of the subscription resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List contract terms for a subscription")
@@ -193,6 +196,7 @@ export function registerSubscription(parent: Command): void {
 
   cmd
     .command("create")
+    .alias("create-a-subscription")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create a subscription")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -200,7 +204,7 @@ export function registerSubscription(parent: Command): void {
     .addOption(new Option("--pc-version <version>", "Product catalog version for the code sample (v1 or v2)").hideHelp())
     .option("--allow-write", "Allow this write on a live site without a confirmation prompt")
     .addOption(new Option("-y, --yes", "Deprecated alias for --allow-write").hideHelp())
-    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs subscription create\n")
+    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs subscription create --pc-version v1\n")
     .action(async (json: string | undefined, opts: { data?: string[]; codeSample?: string; pcVersion?: string; allowWrite?: boolean; yes?: boolean }, command: Command) => {
       const fromStdin = readJsonMarker(json, command);
       const params = await loadOperationParams(opts.data ?? [], fromStdin, command, { method: "POST", jsonInput: false, opIdV2: "", opIdV1: "create_a_subscription", pcVersionFlag: opts.pcVersion });
@@ -216,6 +220,7 @@ export function registerSubscription(parent: Command): void {
 
   cmd
     .command("create-for-customer")
+    .alias("create-subscription-for-customer")
     .argument("[customer-id]", "Identifier of the customer.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create subscription for customer")
@@ -224,7 +229,7 @@ export function registerSubscription(parent: Command): void {
     .addOption(new Option("--pc-version <version>", "Product catalog version for the code sample (v1 or v2)").hideHelp())
     .option("--allow-write", "Allow this write on a live site without a confirmation prompt")
     .addOption(new Option("-y, --yes", "Deprecated alias for --allow-write").hideHelp())
-    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs subscription create-for-customer\n")
+    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs subscription create-for-customer --pc-version v1\n")
     .action(async (id: string | undefined, json: string | undefined, opts: { data?: string[]; codeSample?: string; pcVersion?: string; allowWrite?: boolean; yes?: boolean }, command: Command) => {
       const resource = takeResourceId(id, json, command);
       const params = await loadOperationParams(opts.data ?? [], resource.fromStdin, command, { method: "POST", jsonInput: false, opIdV2: "", opIdV1: "create_subscription_for_customer", pcVersionFlag: opts.pcVersion });
@@ -242,6 +247,7 @@ export function registerSubscription(parent: Command): void {
 
   cmd
     .command("create-with-items")
+    .alias("create-subscription-for-items")
     .argument("[customer-id]", "The unique identifier of the customer resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create a subscription for an existing customer using item prices")
@@ -268,6 +274,7 @@ export function registerSubscription(parent: Command): void {
 
   cmd
     .command("delete")
+    .alias("delete-a-subscription")
     .argument("[subscription-id]", "The unique identifier of the subscription resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Delete a subscription")
@@ -343,6 +350,7 @@ export function registerSubscription(parent: Command): void {
 
   cmd
     .command("import-for-customer")
+    .alias("import-subscription-for-customer")
     .argument("[customer-id]", "Identifier of the customer.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Import subscription for customer")
@@ -351,7 +359,7 @@ export function registerSubscription(parent: Command): void {
     .addOption(new Option("--pc-version <version>", "Product catalog version for the code sample (v1 or v2)").hideHelp())
     .option("--allow-write", "Allow this write on a live site without a confirmation prompt")
     .addOption(new Option("-y, --yes", "Deprecated alias for --allow-write").hideHelp())
-    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs subscription import-for-customer\n")
+    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs subscription import-for-customer --pc-version v1\n")
     .action(async (id: string | undefined, json: string | undefined, opts: { data?: string[]; codeSample?: string; pcVersion?: string; allowWrite?: boolean; yes?: boolean }, command: Command) => {
       const resource = takeResourceId(id, json, command);
       const params = await loadOperationParams(opts.data ?? [], resource.fromStdin, command, { method: "POST", jsonInput: false, opIdV2: "", opIdV1: "import_subscription_for_customer", pcVersionFlag: opts.pcVersion });
@@ -369,6 +377,7 @@ export function registerSubscription(parent: Command): void {
 
   cmd
     .command("import-for-items")
+    .alias("import-subscription-for-items")
     .argument("[customer-id]", "The unique identifier of the customer resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Import a subscription")
@@ -395,6 +404,7 @@ export function registerSubscription(parent: Command): void {
 
   cmd
     .command("import-subscription")
+    .alias("import-a-subscription")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Import a subscription")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -402,7 +412,7 @@ export function registerSubscription(parent: Command): void {
     .addOption(new Option("--pc-version <version>", "Product catalog version for the code sample (v1 or v2)").hideHelp())
     .option("--allow-write", "Allow this write on a live site without a confirmation prompt")
     .addOption(new Option("-y, --yes", "Deprecated alias for --allow-write").hideHelp())
-    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs subscription import-subscription\n")
+    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs subscription import-subscription --pc-version v1\n")
     .action(async (json: string | undefined, opts: { data?: string[]; codeSample?: string; pcVersion?: string; allowWrite?: boolean; yes?: boolean }, command: Command) => {
       const fromStdin = readJsonMarker(json, command);
       const params = await loadOperationParams(opts.data ?? [], fromStdin, command, { method: "POST", jsonInput: false, opIdV2: "", opIdV1: "import_a_subscription", pcVersionFlag: opts.pcVersion });
@@ -443,6 +453,7 @@ export function registerSubscription(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-subscriptions")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List subscriptions")
     .option("-d, --data <pairs...>", "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted.")
@@ -465,6 +476,7 @@ export function registerSubscription(parent: Command): void {
 
   cmd
     .command("list-discounts")
+    .alias("list-discounts-for-a-subscription")
     .argument("[subscription-id]", "The unique identifier of the subscription resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List discounts for a subscription")
@@ -488,6 +500,7 @@ export function registerSubscription(parent: Command): void {
 
   cmd
     .command("move")
+    .alias("move-a-subscription")
     .argument("[subscription-id]", "The unique identifier of the subscription resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Move a subscription")
@@ -538,6 +551,7 @@ export function registerSubscription(parent: Command): void {
 
   cmd
     .command("pause")
+    .alias("pause-a-subscription")
     .argument("[subscription-id]", "The unique identifier of the subscription resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Pause a subscription")
@@ -563,6 +577,7 @@ export function registerSubscription(parent: Command): void {
 
   cmd
     .command("reactivate")
+    .alias("reactivate-a-subscription")
     .argument("[subscription-id]", "The unique identifier of the subscription resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Reactivate a subscription")
@@ -588,6 +603,7 @@ export function registerSubscription(parent: Command): void {
 
   cmd
     .command("regenerate-invoice")
+    .alias("regenerate-an-invoice")
     .argument("[subscription-id]", "The unique identifier of the subscription resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Regenerate an invoice")
@@ -613,6 +629,7 @@ export function registerSubscription(parent: Command): void {
 
   cmd
     .command("remove-advance-invoice-schedule")
+    .alias("remove-an-advance-invoice-schedules")
     .argument("[subscription-id]", "The unique identifier of the subscription resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Remove an advance invoice schedule")
@@ -763,6 +780,7 @@ export function registerSubscription(parent: Command): void {
 
   cmd
     .command("resume")
+    .alias("resume-a-subscription")
     .argument("[subscription-id]", "The unique identifier of the subscription resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Resume a subscription")
@@ -788,6 +806,7 @@ export function registerSubscription(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-a-subscription")
     .argument("[subscription-id]", "The unique identifier of the subscription resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve a subscription")
@@ -810,6 +829,7 @@ export function registerSubscription(parent: Command): void {
 
   cmd
     .command("retrieve-advance-invoice-schedule")
+    .alias("retrieve-advance-invoice")
     .argument("[subscription-id]", "The unique identifier of the subscription resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve advance invoice")
@@ -876,6 +896,7 @@ export function registerSubscription(parent: Command): void {
 
   cmd
     .command("update")
+    .alias("update-a-subscription")
     .argument("[subscription-id]", "A unique and immutable identifier for the subscription.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Update a subscription")
@@ -884,7 +905,7 @@ export function registerSubscription(parent: Command): void {
     .addOption(new Option("--pc-version <version>", "Product catalog version for the code sample (v1 or v2)").hideHelp())
     .option("--allow-write", "Allow this write on a live site without a confirmation prompt")
     .addOption(new Option("-y, --yes", "Deprecated alias for --allow-write").hideHelp())
-    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs subscription update\n")
+    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs subscription update --pc-version v1\n")
     .action(async (id: string | undefined, json: string | undefined, opts: { data?: string[]; codeSample?: string; pcVersion?: string; allowWrite?: boolean; yes?: boolean }, command: Command) => {
       const resource = takeResourceId(id, json, command);
       const params = await loadOperationParams(opts.data ?? [], resource.fromStdin, command, { method: "POST", jsonInput: false, opIdV2: "", opIdV1: "update_a_subscription", pcVersionFlag: opts.pcVersion });
@@ -902,6 +923,7 @@ export function registerSubscription(parent: Command): void {
 
   cmd
     .command("update-for-items")
+    .alias("update-subscription-for-items")
     .argument("[subscription-id]", "The unique identifier of the subscription resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Update a subscription")

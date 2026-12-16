@@ -16,6 +16,7 @@ export function registerNonSubscription(parent: Command): void {
 
   cmd
     .command("process-receipt")
+    .alias("one-time-purchase")
     .argument("[non-subscription-app-id]", "Non subscription app identifier.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("One time purchase")

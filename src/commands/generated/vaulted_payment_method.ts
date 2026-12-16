@@ -18,6 +18,7 @@ export function registerVaultedPaymentMethod(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-vaulted-payment-method")
     .argument("[vaulted-payment-method-id]", "Vaulted payment method identifier.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve vaulted payment method")

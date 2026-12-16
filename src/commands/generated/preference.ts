@@ -18,6 +18,7 @@ export function registerPreference(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-preferences")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List preferences")
     .option("-d, --data <pairs...>", "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted.")
@@ -41,6 +42,7 @@ export function registerPreference(parent: Command): void {
 
   cmd
     .command("upsert")
+    .alias("update-preferences")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Update preferences")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")

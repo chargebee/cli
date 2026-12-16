@@ -43,6 +43,7 @@ export function registerOrder(parent: Command): void {
 
   cmd
     .command("cancel")
+    .alias("cancel-an-order")
     .argument("[order-id]", "Uniquely identifies the order.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Cancel an order")
@@ -68,6 +69,7 @@ export function registerOrder(parent: Command): void {
 
   cmd
     .command("create")
+    .alias("create-an-order")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create an order")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -90,6 +92,7 @@ export function registerOrder(parent: Command): void {
 
   cmd
     .command("create-refundable-credit-note")
+    .alias("create-a-refundable-credit-note")
     .argument("[order-id]", "Uniquely identifies the order.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create a refundable credit note")
@@ -115,6 +118,7 @@ export function registerOrder(parent: Command): void {
 
   cmd
     .command("delete")
+    .alias("delete-an-imported-order")
     .argument("[order-id]", "Uniquely identifies the order.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Delete an imported order")
@@ -140,6 +144,7 @@ export function registerOrder(parent: Command): void {
 
   cmd
     .command("import-order")
+    .alias("import-an-order")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Import an order")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -162,6 +167,7 @@ export function registerOrder(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-orders")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List orders")
     .option("-d, --data <pairs...>", "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted.")
@@ -206,6 +212,7 @@ export function registerOrder(parent: Command): void {
 
   cmd
     .command("reopen")
+    .alias("reopen-a-cancelled-order")
     .argument("[order-id]", "Uniquely identifies the order.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Reopen a cancelled order")
@@ -231,6 +238,7 @@ export function registerOrder(parent: Command): void {
 
   cmd
     .command("resend")
+    .alias("resend-an-order")
     .argument("[order-id]", "Uniquely identifies the order.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Resend an order")
@@ -256,6 +264,7 @@ export function registerOrder(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-an-order")
     .argument("[order-id]", "Uniquely identifies the order.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve an order")
@@ -278,6 +287,7 @@ export function registerOrder(parent: Command): void {
 
   cmd
     .command("update")
+    .alias("update-an-order")
     .argument("[order-id]", "Uniquely identifies the order.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Update an order")

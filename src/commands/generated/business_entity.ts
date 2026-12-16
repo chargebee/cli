@@ -19,6 +19,7 @@ export function registerBusinessEntity(parent: Command): void {
 
   cmd
     .command("create")
+    .alias("create-a-business-entity")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create a business entity")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -42,6 +43,7 @@ export function registerBusinessEntity(parent: Command): void {
 
   cmd
     .command("create-transfers")
+    .alias("transfer-resources-to-another-business-entity")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Transfer a customer to another business entity")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -65,6 +67,7 @@ export function registerBusinessEntity(parent: Command): void {
 
   cmd
     .command("get-transfers")
+    .alias("list-the-business-entity-transfers")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List business entity transfers")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -85,6 +88,7 @@ export function registerBusinessEntity(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-business-entities")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List business entities")
     .option("-d, --data <pairs...>", "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted.")
@@ -108,6 +112,7 @@ export function registerBusinessEntity(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-a-business-entity")
     .argument("[business-entity-id]", "A unique and immutable identifier for the business entity.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve a business entity")
@@ -131,6 +136,7 @@ export function registerBusinessEntity(parent: Command): void {
 
   cmd
     .command("update")
+    .alias("update-business-entity")
     .argument("[business-entity-id]", "A unique and immutable identifier for the business entity.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Update business entity")
