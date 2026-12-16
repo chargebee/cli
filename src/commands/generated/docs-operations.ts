@@ -47,10 +47,6 @@ export const docsOperationIds: Record<string, Record<string, { v1: string; v2: s
       "v1": "",
       "v2": "list_applicable_alerts_for_a_subscription"
     },
-    "application_alerts-for-subscription": {
-      "v1": "",
-      "v2": "list_applicable_alerts_for_a_subscription"
-    },
     "create": {
       "v1": "",
       "v2": "create_an_alert"
@@ -77,15 +73,7 @@ export const docsOperationIds: Record<string, Record<string, { v1: string; v2: s
       "v1": "",
       "v2": "list_alert_statuses_for_an_alert"
     },
-    "alert_statuses-for-alert": {
-      "v1": "",
-      "v2": "list_alert_statuses_for_an_alert"
-    },
     "alert-statuses-for-subscription": {
-      "v1": "",
-      "v2": "list_alert_statuses_for_a_subscription"
-    },
-    "alert_statuses-for-subscription": {
       "v1": "",
       "v2": "list_alert_statuses_for_a_subscription"
     }
@@ -1469,10 +1457,6 @@ export const docsOperationIds: Record<string, Record<string, { v1: string; v2: s
       "v1": "",
       "v2": "list_omnichannel_transactions_of_an_omnichannel_subscription"
     },
-    "omnichannel_transactions-for-omnichannel-subscription": {
-      "v1": "",
-      "v2": "list_omnichannel_transactions_of_an_omnichannel_subscription"
-    },
     "retrieve": {
       "v1": "",
       "v2": "retrieve_an_omnichannel_subscription"
@@ -1665,15 +1649,7 @@ export const docsOperationIds: Record<string, Record<string, { v1: string; v2: s
       "v1": "list_vouchers_for_a_customer",
       "v2": "list_vouchers_for_a_customer"
     },
-    "payment_vouchers-for-customer": {
-      "v1": "list_vouchers_for_a_customer",
-      "v2": "list_vouchers_for_a_customer"
-    },
     "payment-vouchers-for-invoice": {
-      "v1": "list_vouchers_for_an_invoice",
-      "v2": "list_vouchers_for_an_invoice"
-    },
-    "payment_vouchers-for-invoice": {
       "v1": "list_vouchers_for_an_invoice",
       "v2": "list_vouchers_for_an_invoice"
     },

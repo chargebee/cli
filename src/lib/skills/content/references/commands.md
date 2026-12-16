@@ -12,7 +12,7 @@ chargebee docs <resource> <operation>
 ## Documentation
 
 - `chargebee docs` lists the documented resources; `chargebee docs <resource>` shows one resource and the names of its pages.
-- Docs page names come from page titles (`apply-credits-for-an-invoice`), so they can differ from CLI operation names (`apply-credits`). `chargebee docs <resource> <operation>` accepts most CLI operation names; when it doesn't, the error lists the page names.
+- Docs page names come from page titles (`apply-credits-for-an-invoice`), so they can differ from CLI operation names (`apply-credits`). `chargebee docs <resource> <operation>` takes either, and SDK spellings too, and opens that operation's Product Catalog 2.0 page. Add `--pc-version v1` for the 1.0 page; a 1.0-only operation without it says to add the flag. For a name it doesn't know, it shows the closest page and says which on stderr; when a CLI operation has no page, it says so.
 - Webhook events are pages under `events`: `chargebee docs events webhook/<event_type>` shows when one fires and a sample payload. `chargebee docs events event-types` lists every event type on one long page.
 - A CLI operation is its SDK method name in kebab-case: `chargebee.subscriptionEntitlement.subscriptionEntitlementsForSubscription()` is `chargebee subscription-entitlement subscription-entitlements-for-subscription`. Going the other way, `--code-sample <language>` prints the exact SDK call for any operation. It sends no API request and needs no API key.
 

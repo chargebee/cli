@@ -18,6 +18,7 @@ export function registerEvent(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-events")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List events")
     .option("-d, --data <pairs...>", "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted.")
@@ -40,6 +41,7 @@ export function registerEvent(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-an-event")
     .argument("[event-id]", "Unique identifier of an event.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve an event")

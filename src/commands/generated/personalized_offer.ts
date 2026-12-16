@@ -16,6 +16,7 @@ export function registerPersonalizedOffer(parent: Command): void {
 
   cmd
     .command("personalized-offers")
+    .alias("list-personalized-offers")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List personalized offers")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")

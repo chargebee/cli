@@ -19,6 +19,7 @@ export function registerVirtualBankAccount(parent: Command): void {
 
   cmd
     .command("create")
+    .alias("create-a-virtual-bank-account")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create a virtual bank account")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -41,6 +42,7 @@ export function registerVirtualBankAccount(parent: Command): void {
 
   cmd
     .command("create-using-permanent-token")
+    .alias("create-a-virtual-bank-account-using-permanent-token")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create a virtual bank account using permanent token")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -63,6 +65,7 @@ export function registerVirtualBankAccount(parent: Command): void {
 
   cmd
     .command("delete")
+    .alias("delete-a-virtual-bank-account")
     .argument("[virtual-bank-account-id]", "Identifier of the virtual bank account")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Delete a virtual bank account")
@@ -88,6 +91,7 @@ export function registerVirtualBankAccount(parent: Command): void {
 
   cmd
     .command("delete-local")
+    .alias("local-delete-a-virtual-bank-account")
     .argument("[virtual-bank-account-id]", "Identifier of the virtual bank account")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Local delete a virtual bank account")
@@ -113,6 +117,7 @@ export function registerVirtualBankAccount(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-virtual-bank-accounts")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List virtual bank accounts")
     .option("-d, --data <pairs...>", "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted.")
@@ -135,6 +140,7 @@ export function registerVirtualBankAccount(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-a-virtual-bank-account")
     .argument("[virtual-bank-account-id]", "Identifier of the virtual bank account")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve a virtual bank account")

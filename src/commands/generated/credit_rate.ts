@@ -18,6 +18,7 @@ export function registerCreditRate(parent: Command): void {
 
   cmd
     .command("create-credit-rate")
+    .alias("create-a-credit-rate")
     .argument("[metered-feature-id]", "A unique identifier for the metered feature.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create a credit rate")
@@ -44,6 +45,7 @@ export function registerCreditRate(parent: Command): void {
 
   cmd
     .command("list-credit-rate-versions-for-metered-feature")
+    .alias("list-credit-rate-versions")
     .argument("[metered-feature-id]", "A unique identifier for the metered feature.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List credit rate versions")
@@ -67,6 +69,7 @@ export function registerCreditRate(parent: Command): void {
 
   cmd
     .command("remove-credit-rate-override")
+    .alias("remove-a-credit-rate-override")
     .argument("[metered-feature-id]", "A unique identifier for the metered feature.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Remove a credit rate override")
@@ -93,6 +96,7 @@ export function registerCreditRate(parent: Command): void {
 
   cmd
     .command("retrieve-credit-rate")
+    .alias("retrieve-a-credit-rate")
     .argument("[metered-feature-id]", "A unique identifier for the metered feature.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve a credit rate")
@@ -116,6 +120,7 @@ export function registerCreditRate(parent: Command): void {
 
   cmd
     .command("retrieve-credit-rate-override")
+    .alias("retrieve-a-credit-rate-override")
     .argument("[metered-feature-id]", "A unique identifier for the metered feature.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve a credit rate override")
@@ -139,6 +144,7 @@ export function registerCreditRate(parent: Command): void {
 
   cmd
     .command("set-credit-rate-override")
+    .alias("set-a-credit-rate-override")
     .argument("[metered-feature-id]", "A unique identifier for the metered feature.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Set a credit rate override")
@@ -165,6 +171,7 @@ export function registerCreditRate(parent: Command): void {
 
   cmd
     .command("update-credit-rate")
+    .alias("update-a-credit-rate")
     .argument("[metered-feature-id]", "A unique identifier for the metered feature.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Update a credit rate")

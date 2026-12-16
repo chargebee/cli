@@ -39,13 +39,14 @@ export function registerEstimate(parent: Command): void {
 
   cmd
     .command("cancel-subscription")
+    .alias("cancel-subscription-estimate")
     .argument("[subscription-id]", "A unique and immutable identifier for the subscription.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Cancel subscription estimate")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
     .option("-s, --code-sample <lang>", "Generate code sample (curl, python, nodejs, go, ruby, java, php, dotnet, list)")
     .addOption(new Option("--pc-version <version>", "Product catalog version for the code sample (v1 or v2)").hideHelp())
-    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs estimate cancel-subscription\n")
+    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs estimate cancel-subscription --pc-version v1\n")
     .action(async (id: string | undefined, json: string | undefined, opts: { data?: string[]; codeSample?: string; pcVersion?: string }, command: Command) => {
       const resource = takeResourceId(id, json, command);
       const params = await loadOperationParams(opts.data ?? [], resource.fromStdin, command, { method: "POST", jsonInput: false, opIdV2: "", opIdV1: "cancel_subscription_estimate", pcVersionFlag: opts.pcVersion });
@@ -62,6 +63,7 @@ export function registerEstimate(parent: Command): void {
 
   cmd
     .command("cancel-subscription-for-items")
+    .alias("cancel-subscription-for-items-estimate")
     .argument("[subscription-id]", "The unique identifier of the subscription resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Cancel subscription for items estimate")
@@ -85,6 +87,7 @@ export function registerEstimate(parent: Command): void {
 
   cmd
     .command("change-term-end")
+    .alias("subscription-change-term-end-estimate")
     .argument("[subscription-id]", "The unique identifier of the subscription resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Subscription change term end estimate")
@@ -107,12 +110,13 @@ export function registerEstimate(parent: Command): void {
 
   cmd
     .command("create-invoice")
+    .alias("create-invoice-estimate")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create invoice estimate")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
     .option("-s, --code-sample <lang>", "Generate code sample (curl, python, nodejs, go, ruby, java, php, dotnet, list)")
     .addOption(new Option("--pc-version <version>", "Product catalog version for the code sample (v1 or v2)").hideHelp())
-    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs estimate create-invoice\n")
+    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs estimate create-invoice --pc-version v1\n")
     .action(async (json: string | undefined, opts: { data?: string[]; codeSample?: string; pcVersion?: string }, command: Command) => {
       const fromStdin = readJsonMarker(json, command);
       const params = await loadOperationParams(opts.data ?? [], fromStdin, command, { method: "POST", jsonInput: false, opIdV2: "", opIdV1: "create_invoice_estimate", pcVersionFlag: opts.pcVersion });
@@ -127,6 +131,7 @@ export function registerEstimate(parent: Command): void {
 
   cmd
     .command("create-invoice-for-items")
+    .alias("create-invoice-for-items-estimate")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create invoice for items estimate")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -147,13 +152,14 @@ export function registerEstimate(parent: Command): void {
 
   cmd
     .command("create-sub-for-customer-estimate")
+    .alias("create-subscription-for-a-customer-estimate")
     .argument("[customer-id]", "Identifier of the customer.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create subscription for a customer estimate")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
     .option("-s, --code-sample <lang>", "Generate code sample (curl, python, nodejs, go, ruby, java, php, dotnet, list)")
     .addOption(new Option("--pc-version <version>", "Product catalog version for the code sample (v1 or v2)").hideHelp())
-    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs estimate create-sub-for-customer-estimate\n")
+    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs estimate create-sub-for-customer-estimate --pc-version v1\n")
     .action(async (id: string | undefined, json: string | undefined, opts: { data?: string[]; codeSample?: string; pcVersion?: string }, command: Command) => {
       const resource = takeResourceId(id, json, command);
       const params = await loadOperationParams(opts.data ?? [], resource.fromStdin, command, { method: "GET", jsonInput: false, opIdV2: "", opIdV1: "create_subscription_for_a_customer_estimate", pcVersionFlag: opts.pcVersion });
@@ -170,6 +176,7 @@ export function registerEstimate(parent: Command): void {
 
   cmd
     .command("create-sub-item-estimate")
+    .alias("estimate-for-creating-a-customer-and-subscription")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Estimate for creating a customer and subscription")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -190,6 +197,7 @@ export function registerEstimate(parent: Command): void {
 
   cmd
     .command("create-sub-item-for-customer-estimate")
+    .alias("estimate-for-creating-a-subscription")
     .argument("[customer-id]", "The unique identifier of the customer resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Estimate for creating a subscription")
@@ -213,12 +221,13 @@ export function registerEstimate(parent: Command): void {
 
   cmd
     .command("create-subscription")
+    .alias("create-subscription-estimate")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create subscription estimate")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
     .option("-s, --code-sample <lang>", "Generate code sample (curl, python, nodejs, go, ruby, java, php, dotnet, list)")
     .addOption(new Option("--pc-version <version>", "Product catalog version for the code sample (v1 or v2)").hideHelp())
-    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs estimate create-subscription\n")
+    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs estimate create-subscription --pc-version v1\n")
     .action(async (json: string | undefined, opts: { data?: string[]; codeSample?: string; pcVersion?: string }, command: Command) => {
       const fromStdin = readJsonMarker(json, command);
       const params = await loadOperationParams(opts.data ?? [], fromStdin, command, { method: "POST", jsonInput: false, opIdV2: "", opIdV1: "create_subscription_estimate", pcVersionFlag: opts.pcVersion });
@@ -233,12 +242,13 @@ export function registerEstimate(parent: Command): void {
 
   cmd
     .command("gift-subscription")
+    .alias("gift-subscription-estimate")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Gift subscription estimate")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
     .option("-s, --code-sample <lang>", "Generate code sample (curl, python, nodejs, go, ruby, java, php, dotnet, list)")
     .addOption(new Option("--pc-version <version>", "Product catalog version for the code sample (v1 or v2)").hideHelp())
-    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs estimate gift-subscription\n")
+    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs estimate gift-subscription --pc-version v1\n")
     .action(async (json: string | undefined, opts: { data?: string[]; codeSample?: string; pcVersion?: string }, command: Command) => {
       const fromStdin = readJsonMarker(json, command);
       const params = await loadOperationParams(opts.data ?? [], fromStdin, command, { method: "POST", jsonInput: false, opIdV2: "", opIdV1: "gift_subscription_estimate", pcVersionFlag: opts.pcVersion });
@@ -253,6 +263,7 @@ export function registerEstimate(parent: Command): void {
 
   cmd
     .command("gift-subscription-for-items")
+    .alias("gift-subscription-estimate-for-items")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Gift subscription estimate for items")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -273,6 +284,7 @@ export function registerEstimate(parent: Command): void {
 
   cmd
     .command("pause-subscription")
+    .alias("pause-subscription-estimate")
     .argument("[subscription-id]", "The unique identifier of the subscription resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Pause subscription estimate")
@@ -295,6 +307,7 @@ export function registerEstimate(parent: Command): void {
 
   cmd
     .command("payment-schedules")
+    .alias("estimates-for-payment-schedules")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create a payment schedule estimate")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -337,6 +350,7 @@ export function registerEstimate(parent: Command): void {
 
   cmd
     .command("renewal-estimate")
+    .alias("subscription-renewal-estimate")
     .argument("[subscription-id]", "The unique identifier of the subscription resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Subscription renewal estimate")
@@ -359,6 +373,7 @@ export function registerEstimate(parent: Command): void {
 
   cmd
     .command("resume-subscription")
+    .alias("resume-subscription-estimate")
     .argument("[subscription-id]", "The unique identifier of the subscription resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Resume subscription estimate")
@@ -403,12 +418,13 @@ export function registerEstimate(parent: Command): void {
 
   cmd
     .command("update-subscription")
+    .alias("update-subscription-estimate")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Update subscription estimate")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
     .option("-s, --code-sample <lang>", "Generate code sample (curl, python, nodejs, go, ruby, java, php, dotnet, list)")
     .addOption(new Option("--pc-version <version>", "Product catalog version for the code sample (v1 or v2)").hideHelp())
-    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs estimate update-subscription\n")
+    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs estimate update-subscription --pc-version v1\n")
     .action(async (json: string | undefined, opts: { data?: string[]; codeSample?: string; pcVersion?: string }, command: Command) => {
       const fromStdin = readJsonMarker(json, command);
       const params = await loadOperationParams(opts.data ?? [], fromStdin, command, { method: "POST", jsonInput: false, opIdV2: "", opIdV1: "update_subscription_estimate", pcVersionFlag: opts.pcVersion });
@@ -423,6 +439,7 @@ export function registerEstimate(parent: Command): void {
 
   cmd
     .command("update-subscription-for-items")
+    .alias("estimate-for-updating-a-subscription")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Estimate for updating a subscription")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")

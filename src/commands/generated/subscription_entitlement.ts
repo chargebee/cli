@@ -18,6 +18,7 @@ export function registerSubscriptionEntitlement(parent: Command): void {
 
   cmd
     .command("set-subscription-entitlement-availability")
+    .alias("enable-or-disable-subscription-entitlements")
     .argument("[subscription-id]", "The unique identifier of the subscription resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Enable or disable subscription entitlements")
@@ -44,6 +45,7 @@ export function registerSubscriptionEntitlement(parent: Command): void {
 
   cmd
     .command("subscription-entitlements-for-subscription")
+    .alias("list-subscription-entitlements")
     .argument("[subscription-id]", "The unique identifier of the subscription resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List subscription entitlements")

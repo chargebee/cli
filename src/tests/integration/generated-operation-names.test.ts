@@ -4,6 +4,7 @@ import type { Command } from "commander";
 import { buildProgram } from "../../program.js";
 import { runCli } from "../../lib/test-support/_helpers.js";
 import { docsOperationIds } from "../../commands/generated/docs-operations.js";
+import { resolveApiOperation } from "../../lib/operation-names.js";
 
 const previousNames: Record<string, Record<string, string>> = {
   alert: {
@@ -27,7 +28,7 @@ const previousNames: Record<string, Record<string, string>> = {
 const isGenerated = (operation: Command) => operation.options.some((option) => option.long === "--data");
 
 describe("generated API operation names", () => {
-  it("maps every generated command and alias to its OpenAPI operation IDs", () => {
+  it("maps every generated command to its OpenAPI operation IDs, and each alias to its command's", () => {
     const program = buildProgram("test");
     const resources = program.commands.filter((command) =>
       command.commands.some((operation) => operation.options.some((option) => option.long === "--data"))
@@ -38,7 +39,9 @@ describe("generated API operation names", () => {
       for (const operation of resource.commands.filter(isGenerated)) {
         expect(mapped[operation.name()]).toBeDefined();
         for (const alias of operation.aliases()) {
-          expect(mapped[alias]).toEqual(mapped[operation.name()]);
+          // Aliases are declared once, on the command; the map holds registered names only.
+          expect(mapped[alias]).toBeUndefined();
+          expect(resolveApiOperation(program, resource.name(), alias)?.ids).toEqual(mapped[operation.name()]);
         }
       }
     }

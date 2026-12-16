@@ -19,6 +19,7 @@ export function registerWebhookEndpoint(parent: Command): void {
 
   cmd
     .command("create")
+    .alias("create-a-webhook-endpoint")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create a webhook endpoint")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -41,6 +42,7 @@ export function registerWebhookEndpoint(parent: Command): void {
 
   cmd
     .command("delete")
+    .alias("delete-a-webhook-endpoint")
     .argument("[webhook-endpoint-id]", "A unique identifier for the webhook.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Delete a webhook endpoint")
@@ -66,6 +68,7 @@ export function registerWebhookEndpoint(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-webhook-endpoints")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List webhook endpoints")
     .option("-d, --data <pairs...>", "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted.")
@@ -88,6 +91,7 @@ export function registerWebhookEndpoint(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-a-webhook-endpoint")
     .argument("[webhook-endpoint-id]", "A unique identifier for the webhook.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve a webhook endpoint")
@@ -110,6 +114,7 @@ export function registerWebhookEndpoint(parent: Command): void {
 
   cmd
     .command("update")
+    .alias("update-a-webhook-endpoint")
     .argument("[webhook-endpoint-id]", "A unique identifier for the webhook.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Update webhook endpoint")

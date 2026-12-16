@@ -41,6 +41,7 @@ export function registerInAppSubscription(parent: Command): void {
 
   cmd
     .command("import-subscription")
+    .alias("import-subscription-without-receipt")
     .argument("[in-app-subscription-app-id]", "In app subscription app identifier.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Import subscription without receipt")
@@ -66,6 +67,7 @@ export function registerInAppSubscription(parent: Command): void {
 
   cmd
     .command("process-receipt")
+    .alias("process-purchase-command")
     .argument("[in-app-subscription-app-id]", "In app subscription app identifier.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Process purchase command")
@@ -91,6 +93,7 @@ export function registerInAppSubscription(parent: Command): void {
 
   cmd
     .command("retrieve-store-subs")
+    .alias("retrieve-store-subscription")
     .argument("[in-app-subscription-app-id]", "In app subscription app identifier.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve store subscription")

@@ -7,6 +7,7 @@ import { REGIONS } from "../config/region.js";
 import { listEntries } from "../open/index.js";
 import { completeDataWord, operationParams } from "./data-keys.js";
 import { Directive, type Candidate, type CompletionResult } from "./types.js";
+import { findSubcommand } from "../command-names.js";
 
 export const SHELLS = ["zsh", "bash", "fish", "powershell"] as const;
 
@@ -56,10 +57,6 @@ function findOption(cmd: Command, token: string): Option | undefined {
 
 function takesValue(option: Option): boolean {
   return option.required || option.optional;
-}
-
-function findSubcommand(cmd: Command, name: string): Command | undefined {
-  return cmd.commands.find((c) => c.name() === name || c.aliases().includes(name));
 }
 
 function scan(program: Command, prior: readonly string[]): ScanState {

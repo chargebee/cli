@@ -91,6 +91,43 @@ describe("docs command (mocked fetch)", () => {
     expect(customer.stdout).toContain("customers/add-contacts-to-a-customer.md");
   });
 
+  it("points at --help and --code-sample when a known operation has no page", async () => {
+    const { exitCode, stdout, stderr } = await runCli(["docs", "usage", "create"]);
+    expect(exitCode).toBe(1);
+    expect(stdout).toBe("");
+    expect(stderr).toContain(`The docs have no page for "usage create". Run 'chargebee usage create --help'`);
+    expect(stderr).toContain("--code-sample <language>");
+    expect(stderr).toContain(REPORT_HINT);
+  });
+
+  it("names --pc-version v1 for a Product Catalog 1.0 operation, and checks the value", async () => {
+    const pc1 = await runCli(["docs", "subscription", "update-a-subscription"]);
+    expect(pc1.exitCode).toBe(1);
+    expect(pc1.stdout).toBe("");
+    expect(pc1.stderr).toContain(`"subscription update" is in Product Catalog 1.0 only. Run 'chargebee docs subscription update --pc-version v1'.`);
+
+    const page = await runCli(["docs", "subscription", "update", "--pc-version", "v1"]);
+    expect(page.exitCode).toBe(0);
+    expect(page.stdout).toContain("/docs/api/v2/pcv-1/subscriptions/update-a-subscription.md");
+
+    const bad = await runCli(["docs", "customer", "create", "--pc-version", "1"]);
+    expect(bad.exitCode).toBe(1);
+    expect(bad.stderr).toContain(`--pc-version must be v1 or v2, not "1"`);
+  });
+
+  it("says which page it picked for a name the CLI doesn't know", async () => {
+    const text = await runCli(["docs", "customer", "add-contacts"]);
+    expect(text.exitCode).toBe(0);
+    expect(text.stderr).toContain(`No operation "add-contacts"; showing the closest page, "add-contacts-to-a-customer".`);
+    expect(text.stdout).toContain("customers/add-contacts-to-a-customer.md");
+
+    const json = await runCli(["docs", "customer", "add-contacts", "--json"]);
+    expect(JSON.parse(json.stdout)).toMatchObject({ operation: "add-contacts", matched: "add-contacts-to-a-customer" });
+
+    const exact = await runCli(["docs", "customer", "list"]);
+    expect(exact.stderr).not.toContain("closest page");
+  });
+
   it("strips control characters from printed pages but caches the raw body", async () => {
     globalThis.fetch = (async (url: string) => {
       const href = String(url);

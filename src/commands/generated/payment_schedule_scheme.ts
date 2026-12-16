@@ -19,6 +19,7 @@ export function registerPaymentScheduleScheme(parent: Command): void {
 
   cmd
     .command("create")
+    .alias("create-a-payment-schedule-scheme")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create a payment schedule scheme")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -42,6 +43,7 @@ export function registerPaymentScheduleScheme(parent: Command): void {
 
   cmd
     .command("delete")
+    .alias("delete-a-payment-schedule-scheme")
     .argument("[payment-schedule-scheme-id]", "An auto-generated unique identifier for the payment schedule scheme.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Delete a payment schedule scheme")
@@ -68,6 +70,7 @@ export function registerPaymentScheduleScheme(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-payment-schedule-schemes")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List payment schedule schemes")
     .option("-d, --data <pairs...>", "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted.")
@@ -91,6 +94,7 @@ export function registerPaymentScheduleScheme(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-a-payment-schedule-scheme")
     .argument("[payment-schedule-scheme-id]", "An auto-generated unique identifier for the payment schedule scheme.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve a payment schedule scheme")

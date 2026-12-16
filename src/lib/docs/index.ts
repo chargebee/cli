@@ -1,8 +1,8 @@
 import { join } from "node:path";
 import { readFile, stat } from "node:fs/promises";
 import { configDir } from "../config/store.js";
-import { resolveCatalogVersion } from "../api/sdk.js";
-import { docsOperationIds } from "../../commands/generated/docs-operations.js";
+import type { Command } from "commander";
+import { apiOperations, resolveApiOperation, resolveApiResource, type OperationIdentity } from "../operation-names.js";
 
 const DEFAULT_HOST = "https://apidocs.chargebee.com";
 const API_PREFIX = "/docs/api";
@@ -59,8 +59,16 @@ interface SitemapIndex {
 }
 
 export type DocResult =
-  | { ok: true; url: string; body: string }
-  | { ok: false; reason: "offline" | "not_found" | "ambiguous"; operations?: string[]; matches?: string[] };
+  /** `matched`: the page picked for a name the CLI doesn't know (a guess, said out loud). */
+  | { ok: true; url: string; body: string; matched?: string }
+  | { ok: false; reason: "offline" | "not_found" | "ambiguous"; operations?: string[]; matches?: string[] }
+  /** A resource or operation the CLI has, with no docs page; `command` is how to run it. */
+  | { ok: false; reason: "no_page"; command: string }
+  /** A resource or operation that exists only in the other Product Catalog: `catalog` is the one to ask for. */
+  | { ok: false; reason: "other_catalog"; command: string; catalog: Catalog };
+
+/** Which Product Catalog's pages to show. Docs never read the profile: 2.0 unless asked for 1.0. */
+export type Catalog = "v1" | "v2";
 
 /** Strip control characters that could inject terminal escape sequences, keeping the whitespace a reader actually wants. */
 export function stripControlChars(s: string): string {
@@ -95,13 +103,23 @@ async function readCappedText(r: Response): Promise<string | null> {
   return Buffer.concat(chunks.map((c) => Buffer.from(c))).toString("utf-8");
 }
 
-async function fetchText(url: string): Promise<string | null> {
+type Fetched = { body: string } | { missing: true } | { offline: true };
+
+/** A page's text; `missing` only for a 404, anything else that fails is `offline`. */
+async function fetchPage(url: string): Promise<Fetched> {
   try {
     const r = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
-    return r.ok ? await readCappedText(r) : null;
+    if (r.status === 404) return { missing: true };
+    const body = r.ok ? await readCappedText(r) : null;
+    return body === null ? { offline: true } : { body };
   } catch {
-    return null;
+    return { offline: true };
   }
+}
+
+async function fetchText(url: string): Promise<string | null> {
+  const page = await fetchPage(url);
+  return "body" in page ? page.body : null;
 }
 
 async function readFreshCache(path: string): Promise<string | null> {
@@ -277,22 +295,43 @@ export function resolveOp(ops: Map<string, string>, op: string): string | null {
   return null;
 }
 
-async function fetchMarkdown(path: string): Promise<string | null> {
+/** A docs page's markdown: fresh cache, network, then stale cache. */
+async function fetchMarkdownPage(path: string): Promise<Fetched> {
   const url = `${resolveHost()}${path}.md`;
   const cachePath = join(cacheDir(), `${path.replace(/[^a-z0-9]/gi, "_")}.md`);
   const fresh = await readFreshCache(cachePath);
-  if (fresh !== null) return fresh;
-  const body = await fetchText(url);
-  if (body !== null) {
-    await writeCache(cachePath, body);
-    return body;
+  if (fresh !== null) return { body: fresh };
+  const page = await fetchPage(url);
+  if ("body" in page) {
+    await writeCache(cachePath, page.body);
+    return page;
   }
-  // Network miss — serve stale cache if present.
+  // Network miss or a page gone from the docs: serve a stale cache if present, as before.
   try {
-    return await readFile(cachePath, "utf-8");
+    return { body: await readFile(cachePath, "utf-8") };
   } catch {
-    return null;
+    return page;
   }
+}
+
+async function fetchMarkdown(path: string): Promise<string | null> {
+  const page = await fetchMarkdownPage(path);
+  return "body" in page ? page.body : null;
+}
+
+/** A resource's docs folder when the sitemap has no pages under it: `plan` → `plans`. */
+function pluralSegment(resource: string): string {
+  const snake = resource.replace(/-/g, "_");
+  if (/[^aeiou]y$/.test(snake)) return `${snake.slice(0, -1)}ies`;
+  if (/(s|x|ch|sh)$/.test(snake)) return `${snake}es`;
+  return `${snake}s`;
+}
+
+/** Product Catalog 1.0 pages live apart from the sitemap's 2.0 pages. */
+const PC1_PREFIX = `${API_PREFIX}/v2/pcv-1`;
+
+function ok(path: string, body: string, matched?: string): DocResult {
+  return { ok: true, url: `${resolveHost()}${path}.md`, body, ...(matched ? { matched } : {}) };
 }
 
 /** Sorted list of resource segments known to the sitemap. Empty if offline+cold. */
@@ -302,55 +341,108 @@ export async function listResources(): Promise<string[]> {
   return [...idx.resources.keys()].sort();
 }
 
-/** Operation slugs available for a resource (sorted). */
-export async function listOperations(name: string): Promise<string[]> {
+/*
+ * The lookups below take the command tree (`root`), so a docs name resolves
+ * exactly as the command of that name would.
+ */
+
+/** The sitemap segment for a docs name, trying the CLI resource it names first (`itemPrice` → `item_prices`). */
+function segmentFor(idx: SitemapIndex, root: Command, name: string): string | null {
+  const resource = resolveApiResource(root, name);
+  return (resource && resolveSegment(idx, resource)) || resolveSegment(idx, name);
+}
+
+/** The catalogs a CLI resource has operations in. */
+function catalogsOf(resource: string): Set<Catalog> {
+  const catalogs = new Set<Catalog>();
+  for (const { ids } of apiOperations(resource)) {
+    if (ids.v1) catalogs.add("v1");
+    if (ids.v2) catalogs.add("v2");
+  }
+  return catalogs;
+}
+
+/**
+ * Page names for a resource (sorted). For 2.0, the sitemap's pages, else the
+ * CLI's operation names; for 1.0, which the sitemap barely lists, the CLI's
+ * 1.0 operation names.
+ */
+export async function listOperations(root: Command, name: string, catalog: Catalog = "v2"): Promise<string[]> {
   const idx = await loadIndex();
   if (!idx) return [];
-  const seg = resolveSegment(idx, name);
-  if (!seg) return [];
-  return [...idx.resources.get(seg)!.keys()].sort();
+  const seg = catalog === "v2" ? segmentFor(idx, root, name) : null;
+  if (seg) return [...idx.resources.get(seg)!.keys()].sort();
+  const resource = resolveApiResource(root, name);
+  if (!resource) return [];
+  return apiOperations(resource).filter(({ ids }) => ids[catalog]).map(({ command }) => command);
 }
 
 /** Fetch the resource overview page markdown. */
-export async function fetchResource(name: string): Promise<DocResult> {
+export async function fetchResource(root: Command, name: string, catalog: Catalog = "v2"): Promise<DocResult> {
   const idx = await loadIndex();
   if (!idx) return { ok: false, reason: "offline" };
-  const seg = resolveSegment(idx, name);
-  if (!seg) return { ok: false, reason: "not_found" };
-  const url = `${resolveHost()}${API_PREFIX}/${seg}.md`;
-  const body = await fetchMarkdown(`${API_PREFIX}/${seg}`);
-  if (body === null) return { ok: false, reason: "offline" };
-  return { ok: true, url, body };
+  const seg = segmentFor(idx, root, name);
+  const resource = resolveApiResource(root, name);
+  if (!seg && !resource) return { ok: false, reason: "not_found" };
+  if (resource) {
+    const catalogs = catalogsOf(resource);
+    if (!catalogs.has(catalog) && catalogs.size === 1) {
+      return { ok: false, reason: "other_catalog", command: resource, catalog: [...catalogs][0]! };
+    }
+  }
+  const folder = seg ?? pluralSegment(resource!);
+  const path = catalog === "v1" ? `${PC1_PREFIX}/${folder}` : `${API_PREFIX}/${folder}`;
+  const page = await fetchMarkdownPage(path);
+  if ("body" in page) return ok(path, page.body);
+  if ("offline" in page) return { ok: false, reason: "offline" };
+  return resource ? { ok: false, reason: "no_page", command: resource } : { ok: false, reason: "not_found" };
 }
 
-/** Fetch a specific operation page markdown, resolving the SDK name to a slug. */
-export async function fetchOperation(name: string, op: string): Promise<DocResult> {
+/**
+ * Fetch an operation's page in one catalog, 2.0 unless asked for 1.0. An
+ * operation the CLI knows (by name, alias or spelling) resolves exactly and
+ * never falls back to a neighbour's page; one that exists only in the other
+ * catalog says so. Only a name the CLI doesn't know is matched to the closest
+ * 2.0 page, and the result says which one.
+ */
+export async function fetchOperation(root: Command, name: string, op: string, catalog: Catalog = "v2"): Promise<DocResult> {
   const idx = await loadIndex();
   if (!idx) return { ok: false, reason: "offline" };
-  const seg = resolveSegment(idx, name);
-  const ops = seg ? idx.resources.get(seg)! : undefined;
-  const exactDocPath = ops?.get(op);
-  const cliResource = name.replace(/_/g, "-");
-  const ids = docsOperationIds[cliResource]?.[op];
-  const catalog = ids ? (await resolveCatalogVersion()) ?? "v2" : "v2";
-  const id = catalog === "v1" ? ids?.v1 : ids?.v2;
-  let path = exactDocPath;
-  if (!path && id) {
-    const matches = pathsForOperationId(idx, id);
-    if (matches.length > 1) return { ok: false, reason: "ambiguous", matches };
-    if (matches.length === 0) {
-      return { ok: false, reason: "not_found", operations: ops ? [...ops.keys()].sort() : [] };
-    }
-    path = matches[0];
+  const seg = segmentFor(idx, root, name);
+  const known = resolveApiOperation(root, name, op);
+  if (known && (known.ids.v1 || known.ids.v2)) return fetchKnownOperation(idx, seg, known, catalog);
+
+  const ops = catalog === "v2" && seg ? idx.resources.get(seg)! : undefined;
+  if (!ops) {
+    return { ok: false, reason: "not_found", operations: resolveApiResource(root, name) ? await listOperations(root, name, catalog) : undefined };
   }
-  if (!path && ops && !ids) {
-    const opPath = resolveOp(ops, op);
-    if (opPath) path = ops.get(opPath);
-  }
-  if (!path) {
-    return { ok: false, reason: "not_found", operations: ops ? [...ops.keys()].sort() : undefined };
-  }
+  const exact = ops.get(op);
+  const slug = exact ? op : resolveOp(ops, op);
+  if (!slug) return { ok: false, reason: "not_found", operations: [...ops.keys()].sort() };
+  const path = ops.get(slug)!;
   const body = await fetchMarkdown(path);
   if (body === null) return { ok: false, reason: "offline" };
-  return { ok: true, url: `${resolveHost()}${path}.md`, body };
+  return ok(path, body, exact ? undefined : slug);
+}
+
+async function fetchKnownOperation(
+  idx: SitemapIndex,
+  seg: string | null,
+  known: OperationIdentity,
+  catalog: Catalog,
+): Promise<DocResult> {
+  const command = `${known.resource} ${known.command}`;
+  const id = known.ids[catalog];
+  if (!id) return { ok: false, reason: "other_catalog", command, catalog: catalog === "v1" ? "v2" : "v1" };
+  if (catalog === "v1") {
+    const path = `${PC1_PREFIX}/${seg ?? pluralSegment(known.resource)}/${id.replace(/_/g, "-")}`;
+    const page = await fetchMarkdownPage(path);
+    if ("body" in page) return ok(path, page.body);
+    return "offline" in page ? { ok: false, reason: "offline" } : { ok: false, reason: "no_page", command };
+  }
+  const matches = pathsForOperationId(idx, id);
+  if (matches.length > 1) return { ok: false, reason: "ambiguous", matches };
+  if (matches.length === 0) return { ok: false, reason: "no_page", command };
+  const body = await fetchMarkdown(matches[0]!);
+  return body === null ? { ok: false, reason: "offline" } : ok(matches[0]!, body);
 }

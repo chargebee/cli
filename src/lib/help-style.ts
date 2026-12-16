@@ -4,7 +4,7 @@
  * wording, and help (not an error) when a command group is run bare.
  * Commander's own one-line `Usage:` header is kept as-is.
  */
-import { Help, type Command, type HelpContext } from "commander";
+import { Help, type Argument, type Command, type HelpContext } from "commander";
 
 import { colorEnabled } from "./ui/color.js";
 
@@ -18,8 +18,29 @@ export function helpHeading(heading: string): string {
   return heading.replace(/:$/, "").toUpperCase();
 }
 
+/** `<id>`, `[id]`, `[ids...]`: Commander's notation for an argument. */
+function argTerm(arg: Argument): string {
+  const name = arg.name() + (arg.variadic ? "..." : "");
+  return arg.required ? `<${name}>` : `[${name}]`;
+}
+
 const helpStyle: Partial<Help> = {
   styleTitle: (str: string) => sectionTitle(str),
+  /**
+   * A subcommand by its name only. Its aliases (old spellings, operation IDs
+   * such as `void-an-invoice`) still run it, and `--help --json` lists them;
+   * in text help they would only widen the list.
+   */
+  subcommandTerm(cmd: Command): string {
+    const args = cmd.registeredArguments.map(argTerm).join(" ");
+    return `${cmd.name()}${cmd.options.length ? " [options]" : ""}${args ? ` ${args}` : ""}`;
+  },
+  /** The usage line by the command's name, like the list above. */
+  commandUsage(cmd: Command): string {
+    const ancestors: string[] = [];
+    for (let parent = cmd.parent; parent; parent = parent.parent) ancestors.unshift(parent.name());
+    return [...ancestors, cmd.name(), cmd.usage()].join(" ");
+  },
   formatItemList(heading: string, items: string[], helper: Help): string[] {
     return Help.prototype.formatItemList.call(this, helpHeading(heading), items, helper);
   },

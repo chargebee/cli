@@ -19,6 +19,7 @@ export function registerInvoiceRetryContext(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-invoice-retry-contexts")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List invoice retry contexts")
     .option("-d, --data <pairs...>", "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted.")

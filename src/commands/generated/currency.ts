@@ -43,6 +43,7 @@ export function registerCurrency(parent: Command): void {
 
   cmd
     .command("create")
+    .alias("add-a-new-currency")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Add a new currency")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -65,6 +66,7 @@ export function registerCurrency(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-currencies")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List currencies")
     .option("-d, --data <pairs...>", "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted.")
@@ -112,6 +114,7 @@ export function registerCurrency(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-a-currency")
     .argument("[site-currency-id]", "Site currency identifier.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve a currency")
@@ -134,6 +137,7 @@ export function registerCurrency(parent: Command): void {
 
   cmd
     .command("update")
+    .alias("update-a-currency")
     .argument("[site-currency-id]", "Site currency identifier.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Update a currency")

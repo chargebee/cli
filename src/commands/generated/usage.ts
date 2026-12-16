@@ -18,6 +18,7 @@ export function registerUsage(parent: Command): void {
 
   cmd
     .command("create")
+    .alias("create-a-usage")
     .argument("[subscription-id]", "The unique identifier of the subscription resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create a usage")
@@ -44,6 +45,7 @@ export function registerUsage(parent: Command): void {
 
   cmd
     .command("delete")
+    .alias("delete-a-usage")
     .argument("[subscription-id]", "The unique identifier of the subscription resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Delete a usage")
@@ -70,6 +72,7 @@ export function registerUsage(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-usages")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List usages")
     .option("-d, --data <pairs...>", "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted.")
@@ -93,6 +96,7 @@ export function registerUsage(parent: Command): void {
 
   cmd
     .command("pdf")
+    .alias("retrieve-usages-for-an-invoice-as-pdf")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve usages for an invoice as PDF")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -113,6 +117,7 @@ export function registerUsage(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-a-usage")
     .argument("[subscription-id]", "The unique identifier of the subscription resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve a usage")

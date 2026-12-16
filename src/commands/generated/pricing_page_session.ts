@@ -16,6 +16,7 @@ export function registerPricingPageSession(parent: Command): void {
 
   cmd
     .command("create-for-existing-subscription")
+    .alias("create-pricing-page-for-existing-subscription")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create pricing page for existing subscription")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -39,6 +40,7 @@ export function registerPricingPageSession(parent: Command): void {
 
   cmd
     .command("create-for-new-subscription")
+    .alias("create-pricing-page-for-new-subscription")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create pricing page for new subscription")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")

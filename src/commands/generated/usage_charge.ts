@@ -18,6 +18,7 @@ export function registerUsageCharge(parent: Command): void {
 
   cmd
     .command("retrieve-usage-charges-for-subscription")
+    .alias("retrieve-usage-charges-for-a-subscription")
     .argument("[subscription-id]", "The unique identifier of the subscription resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve usage charges for a subscription")

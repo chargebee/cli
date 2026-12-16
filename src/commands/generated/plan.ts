@@ -18,6 +18,7 @@ export function registerPlan(parent: Command): void {
 
   cmd
     .command("copy")
+    .alias("copy-a-plan")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Copy a plan")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -25,7 +26,7 @@ export function registerPlan(parent: Command): void {
     .addOption(new Option("--pc-version <version>", "Product catalog version for the code sample (v1 or v2)").hideHelp())
     .option("--allow-write", "Allow this write on a live site without a confirmation prompt")
     .addOption(new Option("-y, --yes", "Deprecated alias for --allow-write").hideHelp())
-    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs plan copy\n")
+    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs plan copy --pc-version v1\n")
     .action(async (json: string | undefined, opts: { data?: string[]; codeSample?: string; pcVersion?: string; allowWrite?: boolean; yes?: boolean }, command: Command) => {
       const fromStdin = readJsonMarker(json, command);
       const params = await loadOperationParams(opts.data ?? [], fromStdin, command, { method: "POST", jsonInput: false, opIdV2: "", opIdV1: "copy_a_plan", pcVersionFlag: opts.pcVersion });
@@ -41,6 +42,7 @@ export function registerPlan(parent: Command): void {
 
   cmd
     .command("create")
+    .alias("create-a-plan")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create a plan")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -48,7 +50,7 @@ export function registerPlan(parent: Command): void {
     .addOption(new Option("--pc-version <version>", "Product catalog version for the code sample (v1 or v2)").hideHelp())
     .option("--allow-write", "Allow this write on a live site without a confirmation prompt")
     .addOption(new Option("-y, --yes", "Deprecated alias for --allow-write").hideHelp())
-    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs plan create\n")
+    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs plan create --pc-version v1\n")
     .action(async (json: string | undefined, opts: { data?: string[]; codeSample?: string; pcVersion?: string; allowWrite?: boolean; yes?: boolean }, command: Command) => {
       const fromStdin = readJsonMarker(json, command);
       const params = await loadOperationParams(opts.data ?? [], fromStdin, command, { method: "POST", jsonInput: false, opIdV2: "", opIdV1: "create_a_plan", pcVersionFlag: opts.pcVersion });
@@ -64,6 +66,7 @@ export function registerPlan(parent: Command): void {
 
   cmd
     .command("delete")
+    .alias("delete-a-plan")
     .argument("[plan-id]", "A unique ID for your system to identify the plan.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Delete a plan")
@@ -72,7 +75,7 @@ export function registerPlan(parent: Command): void {
     .addOption(new Option("--pc-version <version>", "Product catalog version for the code sample (v1 or v2)").hideHelp())
     .option("--allow-write", "Allow this write on a live site without a confirmation prompt")
     .addOption(new Option("-y, --yes", "Deprecated alias for --allow-write").hideHelp())
-    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs plan delete\n")
+    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs plan delete --pc-version v1\n")
     .action(async (id: string | undefined, json: string | undefined, opts: { data?: string[]; codeSample?: string; pcVersion?: string; allowWrite?: boolean; yes?: boolean }, command: Command) => {
       const resource = takeResourceId(id, json, command);
       const params = await loadOperationParams(opts.data ?? [], resource.fromStdin, command, { method: "POST", jsonInput: false, opIdV2: "", opIdV1: "delete_a_plan", pcVersionFlag: opts.pcVersion });
@@ -90,13 +93,14 @@ export function registerPlan(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-plans")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List plans")
     .option("-d, --data <pairs...>", "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted.")
     .option("-s, --code-sample <lang>", "Generate code sample (curl, python, nodejs, go, ruby, java, php, dotnet, list)")
     .addOption(new Option("--pc-version <version>", "Product catalog version for the code sample (v1 or v2)").hideHelp())
     .addHelpText("after", "\n\u001b[1mLIST FILTERS\u001b[0m\n  Filter fields need an operator suffix: [is], [in], [starts_with], [between], [gt], [lt], ...\n  Pagination uses bare keys: -d limit=10\n  See https://apidocs.chargebee.com/docs/api/list-ops\n  Per-resource Filter Params: chargebee docs plan list")
-    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs plan list\n")
+    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs plan list --pc-version v1\n")
     .action(async (json: string | undefined, opts: { data?: string[]; codeSample?: string; pcVersion?: string }, command: Command) => {
       const fromStdin = readJsonMarker(json, command);
       const params = await loadOperationParams(opts.data ?? [], fromStdin, command, { method: "GET", jsonInput: false, opIdV2: "", opIdV1: "list_plans", pcVersionFlag: opts.pcVersion });
@@ -113,13 +117,14 @@ export function registerPlan(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-a-plan")
     .argument("[plan-id]", "A unique ID for your system to identify the plan.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve a plan")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
     .option("-s, --code-sample <lang>", "Generate code sample (curl, python, nodejs, go, ruby, java, php, dotnet, list)")
     .addOption(new Option("--pc-version <version>", "Product catalog version for the code sample (v1 or v2)").hideHelp())
-    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs plan retrieve\n")
+    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs plan retrieve --pc-version v1\n")
     .action(async (id: string | undefined, json: string | undefined, opts: { data?: string[]; codeSample?: string; pcVersion?: string }, command: Command) => {
       const resource = takeResourceId(id, json, command);
       const params = await loadOperationParams(opts.data ?? [], resource.fromStdin, command, { method: "GET", jsonInput: false, opIdV2: "", opIdV1: "retrieve_a_plan", pcVersionFlag: opts.pcVersion });
@@ -136,6 +141,7 @@ export function registerPlan(parent: Command): void {
 
   cmd
     .command("unarchive")
+    .alias("unarchive-a-plan")
     .argument("[plan-id]", "A unique ID for your system to identify the plan.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Unarchive a plan")
@@ -144,7 +150,7 @@ export function registerPlan(parent: Command): void {
     .addOption(new Option("--pc-version <version>", "Product catalog version for the code sample (v1 or v2)").hideHelp())
     .option("--allow-write", "Allow this write on a live site without a confirmation prompt")
     .addOption(new Option("-y, --yes", "Deprecated alias for --allow-write").hideHelp())
-    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs plan unarchive\n")
+    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs plan unarchive --pc-version v1\n")
     .action(async (id: string | undefined, json: string | undefined, opts: { data?: string[]; codeSample?: string; pcVersion?: string; allowWrite?: boolean; yes?: boolean }, command: Command) => {
       const resource = takeResourceId(id, json, command);
       const params = await loadOperationParams(opts.data ?? [], resource.fromStdin, command, { method: "POST", jsonInput: false, opIdV2: "", opIdV1: "unarchive_a_plan", pcVersionFlag: opts.pcVersion });
@@ -162,6 +168,7 @@ export function registerPlan(parent: Command): void {
 
   cmd
     .command("update")
+    .alias("update-a-plan")
     .argument("[plan-id]", "A unique ID for your system to identify the plan.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Update a plan")
@@ -170,7 +177,7 @@ export function registerPlan(parent: Command): void {
     .addOption(new Option("--pc-version <version>", "Product catalog version for the code sample (v1 or v2)").hideHelp())
     .option("--allow-write", "Allow this write on a live site without a confirmation prompt")
     .addOption(new Option("-y, --yes", "Deprecated alias for --allow-write").hideHelp())
-    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs plan update\n")
+    .addHelpText("after", "\n\u001b[1mDOCUMENTATION\u001b[0m\n  chargebee docs plan update --pc-version v1\n")
     .action(async (id: string | undefined, json: string | undefined, opts: { data?: string[]; codeSample?: string; pcVersion?: string; allowWrite?: boolean; yes?: boolean }, command: Command) => {
       const resource = takeResourceId(id, json, command);
       const params = await loadOperationParams(opts.data ?? [], resource.fromStdin, command, { method: "POST", jsonInput: false, opIdV2: "", opIdV1: "update_a_plan", pcVersionFlag: opts.pcVersion });

@@ -19,6 +19,7 @@ export function registerOrganizationDetail(parent: Command): void {
 
   cmd
     .command("create")
+    .alias("update-organization-details")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Update organization details")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -41,6 +42,7 @@ export function registerOrganizationDetail(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-organization-details")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List organization details")
     .option("-d, --data <pairs...>", "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted.")
@@ -63,6 +65,7 @@ export function registerOrganizationDetail(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-organization-details")
     .argument("[organization-detail-id]", "Organization detail identifier.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve organization details")

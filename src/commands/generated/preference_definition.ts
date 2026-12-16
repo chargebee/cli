@@ -18,6 +18,7 @@ export function registerPreferenceDefinition(parent: Command): void {
 
   cmd
     .command("list-definitions")
+    .alias("list-preference-definitions")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List preference definitions")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")

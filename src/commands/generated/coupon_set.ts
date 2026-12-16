@@ -19,6 +19,7 @@ export function registerCouponSet(parent: Command): void {
 
   cmd
     .command("add-coupon-codes")
+    .alias("add-coupon-codes-to-coupon-set")
     .argument("[coupon-set-id]", "Uniquely identifies a coupon_set")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Add coupon codes to coupon set")
@@ -44,6 +45,7 @@ export function registerCouponSet(parent: Command): void {
 
   cmd
     .command("create")
+    .alias("create-a-coupon-set")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create a coupon set")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -66,6 +68,7 @@ export function registerCouponSet(parent: Command): void {
 
   cmd
     .command("delete")
+    .alias("delete-a-coupon-set")
     .argument("[coupon-set-id]", "Uniquely identifies a coupon_set")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Delete a coupon set")
@@ -116,6 +119,7 @@ export function registerCouponSet(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-coupon-sets")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List coupon sets")
     .option("-d, --data <pairs...>", "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted.")
@@ -138,6 +142,7 @@ export function registerCouponSet(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-a-coupon-set")
     .argument("[coupon-set-id]", "Uniquely identifies a coupon_set")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve a coupon set")
@@ -160,6 +165,7 @@ export function registerCouponSet(parent: Command): void {
 
   cmd
     .command("update")
+    .alias("update-a-coupon-set")
     .argument("[coupon-set-id]", "Uniquely identifies a coupon_set")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Update a coupon set")

@@ -18,6 +18,7 @@ export function registerEmailLog(parent: Command): void {
 
   cmd
     .command("email-logs-for-customer")
+    .alias("list-email-logs-for-a-customer")
     .argument("[customer-id]", "The unique identifier of the customer resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List email logs for a customer")

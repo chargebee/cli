@@ -16,6 +16,7 @@ export function registerOfferEvent(parent: Command): void {
 
   cmd
     .command("offer-events")
+    .alias("create-an-offer-event")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create an offer event")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")

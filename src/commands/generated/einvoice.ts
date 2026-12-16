@@ -17,6 +17,7 @@ export function registerEinvoice(parent: Command): void {
 
   cmd
     .command("list-einvoices")
+    .alias("list-e-invoices")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List e-invoices")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -36,6 +37,7 @@ export function registerEinvoice(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-an-e-invoice")
     .argument("[einvoice-id]", "The unique id for the e-invoice.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve an e-invoice")

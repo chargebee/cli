@@ -18,6 +18,7 @@ export function registerCustomer(parent: Command): void {
 
   cmd
     .command("add-contact")
+    .alias("add-contacts-to-a-customer")
     .argument("[customer-id]", "The unique identifier of the customer resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Add contacts to a customer")
@@ -118,6 +119,7 @@ export function registerCustomer(parent: Command): void {
 
   cmd
     .command("clear-personal-data")
+    .alias("clear-personal-data-of-a-customer")
     .argument("[customer-id]", "The unique identifier of the customer resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Clear personal data of a customer")
@@ -143,6 +145,7 @@ export function registerCustomer(parent: Command): void {
 
   cmd
     .command("collect-payment")
+    .alias("collect-payment-for-customer")
     .argument("[customer-id]", "The unique identifier of the customer resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Collect payment for customer")
@@ -168,6 +171,7 @@ export function registerCustomer(parent: Command): void {
 
   cmd
     .command("contacts-for-customer")
+    .alias("list-of-contacts-for-a-customer")
     .argument("[customer-id]", "The unique identifier of the customer resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List of contacts for a customer")
@@ -190,6 +194,7 @@ export function registerCustomer(parent: Command): void {
 
   cmd
     .command("create")
+    .alias("create-a-customer")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create a customer")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -237,6 +242,7 @@ export function registerCustomer(parent: Command): void {
 
   cmd
     .command("delete")
+    .alias("delete-a-customer")
     .argument("[customer-id]", "The unique identifier of the customer resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Delete a customer")
@@ -262,6 +268,7 @@ export function registerCustomer(parent: Command): void {
 
   cmd
     .command("delete-contact")
+    .alias("delete-contacts-for-a-customer")
     .argument("[customer-id]", "The unique identifier of the customer resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Delete contacts for a customer")
@@ -287,6 +294,7 @@ export function registerCustomer(parent: Command): void {
 
   cmd
     .command("delete-relationship")
+    .alias("delink-a-customer")
     .argument("[customer-id]", "The unique identifier of the customer resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Unlink a customer from its parent account")
@@ -312,6 +320,7 @@ export function registerCustomer(parent: Command): void {
 
   cmd
     .command("hierarchy")
+    .alias("get-hierarchy")
     .argument("[customer-id]", "The unique identifier of the customer resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Get account hierarchy for a customer")
@@ -334,6 +343,7 @@ export function registerCustomer(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-customers")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List customers")
     .option("-d, --data <pairs...>", "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted.")
@@ -356,6 +366,7 @@ export function registerCustomer(parent: Command): void {
 
   cmd
     .command("list-hierarchy-detail")
+    .alias("list-hierarchy-details")
     .argument("[customer-id]", "The unique identifier of the customer resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Get paginated account hierarchy for a customer")
@@ -378,6 +389,7 @@ export function registerCustomer(parent: Command): void {
 
   cmd
     .command("merge")
+    .alias("merge-customers")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Merge customers")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -400,6 +412,7 @@ export function registerCustomer(parent: Command): void {
 
   cmd
     .command("move")
+    .alias("move-a-customer")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Move a customer")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -422,6 +435,7 @@ export function registerCustomer(parent: Command): void {
 
   cmd
     .command("record-excess-payment")
+    .alias("record-an-excess-payment-for-a-customer")
     .argument("[customer-id]", "The unique identifier of the customer resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Record an excess payment for a customer")
@@ -447,6 +461,7 @@ export function registerCustomer(parent: Command): void {
 
   cmd
     .command("relationships")
+    .alias("link-a-customer")
     .argument("[customer-id]", "The unique identifier of the customer resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Link a customer to an account hierarchy")
@@ -472,6 +487,7 @@ export function registerCustomer(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-a-customer")
     .argument("[customer-id]", "The unique identifier of the customer resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve a customer")
@@ -494,6 +510,7 @@ export function registerCustomer(parent: Command): void {
 
   cmd
     .command("send-payment-request")
+    .alias("send-payment-request-email")
     .argument("[customer-id]", "The unique identifier of the customer resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Send Payment Request Email")
@@ -544,6 +561,7 @@ export function registerCustomer(parent: Command): void {
 
   cmd
     .command("update")
+    .alias("update-a-customer")
     .argument("[customer-id]", "The unique identifier of the customer resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Update a customer")
@@ -569,6 +587,7 @@ export function registerCustomer(parent: Command): void {
 
   cmd
     .command("update-billing-info")
+    .alias("update-billing-info-for-a-customer")
     .argument("[customer-id]", "The unique identifier of the customer resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Update billing info for a customer")
@@ -594,6 +613,7 @@ export function registerCustomer(parent: Command): void {
 
   cmd
     .command("update-contact")
+    .alias("update-contacts-for-a-customer")
     .argument("[customer-id]", "The unique identifier of the customer resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Update contacts for a customer")
@@ -619,6 +639,7 @@ export function registerCustomer(parent: Command): void {
 
   cmd
     .command("update-hierarchy-settings")
+    .alias("update-hierarchy-access-settings-for-a-customer")
     .argument("[customer-id]", "The unique identifier of the customer resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Update account hierarchy access settings for a customer")
@@ -644,6 +665,7 @@ export function registerCustomer(parent: Command): void {
 
   cmd
     .command("update-payment-method")
+    .alias("update-payment-method-for-a-customer")
     .argument("[customer-id]", "The unique identifier of the customer resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Update payment method for a customer")

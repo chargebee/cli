@@ -18,6 +18,7 @@ export function registerPortalSession(parent: Command): void {
 
   cmd
     .command("activate")
+    .alias("activate-a-portal-session")
     .argument("[portal-session-id]", "Unique identifier for the portal session.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Activate a portal session")
@@ -43,6 +44,7 @@ export function registerPortalSession(parent: Command): void {
 
   cmd
     .command("create")
+    .alias("create-a-portal-session")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create a portal session")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -62,6 +64,7 @@ export function registerPortalSession(parent: Command): void {
 
   cmd
     .command("logout")
+    .alias("logout-a-portal-session")
     .argument("[portal-session-id]", "Unique identifier for the portal session.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Logout a portal session")
@@ -87,6 +90,7 @@ export function registerPortalSession(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-a-portal-session")
     .argument("[portal-session-id]", "Unique identifier for the portal session.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve a portal session")

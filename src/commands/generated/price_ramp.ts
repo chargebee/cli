@@ -19,6 +19,7 @@ export function registerPriceRamp(parent: Command): void {
 
   cmd
     .command("create")
+    .alias("create-a-price-ramp")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create a price ramp")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -42,6 +43,7 @@ export function registerPriceRamp(parent: Command): void {
 
   cmd
     .command("delete")
+    .alias("delete-a-price-ramp")
     .argument("[price-ramp-id]", "A unique and immutable ID for the price ramp.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Delete a price ramp")
@@ -68,6 +70,7 @@ export function registerPriceRamp(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-price-ramps")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List price ramps")
     .option("-d, --data <pairs...>", "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted.")
@@ -91,6 +94,7 @@ export function registerPriceRamp(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-a-price-ramp")
     .argument("[price-ramp-id]", "A unique and immutable ID for the price ramp.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve a price ramp")
@@ -114,6 +118,7 @@ export function registerPriceRamp(parent: Command): void {
 
   cmd
     .command("update")
+    .alias("update-a-price-ramp")
     .argument("[price-ramp-id]", "A unique and immutable ID for the price ramp.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Update a price ramp")

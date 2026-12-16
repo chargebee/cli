@@ -15,6 +15,7 @@ export function registerPurchase(parent: Command): void {
 
   cmd
     .command("create")
+    .alias("create-a-purchase")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create a purchase")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -38,6 +39,7 @@ export function registerPurchase(parent: Command): void {
 
   cmd
     .command("estimate")
+    .alias("estimates-for-purchase")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Estimates for purchase")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")

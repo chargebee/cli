@@ -18,6 +18,7 @@ export function registerOfferFulfillment(parent: Command): void {
 
   cmd
     .command("offer-fulfillments")
+    .alias("create-an-offer-fulfillment")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create an offer fulfillment")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -40,6 +41,7 @@ export function registerOfferFulfillment(parent: Command): void {
 
   cmd
     .command("offer-fulfillments-get")
+    .alias("retrieve-an-offer-fulfillment")
     .argument("[offer-fulfillment-id]", "ID of the fulfillment that was created.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve an offer fulfillment")
@@ -62,6 +64,7 @@ export function registerOfferFulfillment(parent: Command): void {
 
   cmd
     .command("offer-fulfillments-update")
+    .alias("update-an-offer-fulfillment")
     .argument("[offer-fulfillment-id]", "ID of the fulfillment that was created.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Update an offer fulfillment")

@@ -19,6 +19,7 @@ export function registerPriceVariant(parent: Command): void {
 
   cmd
     .command("create")
+    .alias("create-a-price-variant")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create a price variant")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -42,6 +43,7 @@ export function registerPriceVariant(parent: Command): void {
 
   cmd
     .command("delete")
+    .alias("delete-a-price-variant")
     .argument("[price-variant-id]", "The unique and immutable identifier of the price variant.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Delete a price variant")
@@ -68,6 +70,7 @@ export function registerPriceVariant(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-price-variants")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List price variants")
     .option("-d, --data <pairs...>", "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted.")
@@ -91,6 +94,7 @@ export function registerPriceVariant(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-a-price-variant")
     .argument("[price-variant-id]", "The unique and immutable identifier of the price variant.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve a price variant")
@@ -114,6 +118,7 @@ export function registerPriceVariant(parent: Command): void {
 
   cmd
     .command("update")
+    .alias("update-a-price-variant")
     .argument("[price-variant-id]", "The unique and immutable identifier of the price variant.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Update a price variant")

@@ -19,6 +19,7 @@ export function registerBusinessRule(parent: Command): void {
 
   cmd
     .command("activate-rule")
+    .alias("activate-a-business-rule")
     .argument("[business-rule-id]", "Unique identifier of the business rule.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Activate a business rule")
@@ -45,6 +46,7 @@ export function registerBusinessRule(parent: Command): void {
 
   cmd
     .command("apply-rules")
+    .alias("apply-business-rules")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Apply business rules")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -68,6 +70,7 @@ export function registerBusinessRule(parent: Command): void {
 
   cmd
     .command("create")
+    .alias("create-a-business-rule")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create a business rule")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -91,6 +94,7 @@ export function registerBusinessRule(parent: Command): void {
 
   cmd
     .command("deactivate-rule")
+    .alias("deactivate-a-business-rule")
     .argument("[business-rule-id]", "Unique identifier of the business rule.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Deactivate a business rule")
@@ -117,6 +121,7 @@ export function registerBusinessRule(parent: Command): void {
 
   cmd
     .command("delete")
+    .alias("delete-a-business-rule")
     .argument("[business-rule-id]", "Unique identifier of the business rule.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Delete a business rule")
@@ -143,6 +148,7 @@ export function registerBusinessRule(parent: Command): void {
 
   cmd
     .command("delete-draft")
+    .alias("delete-a-business-rule-draft")
     .argument("[business-rule-id]", "Unique identifier of the business rule.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Delete a business rule draft")
@@ -169,6 +175,7 @@ export function registerBusinessRule(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-business-rules")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List business rules")
     .option("-d, --data <pairs...>", "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted.")
@@ -192,6 +199,7 @@ export function registerBusinessRule(parent: Command): void {
 
   cmd
     .command("release-rule")
+    .alias("release-a-business-rule")
     .argument("[business-rule-id]", "Unique identifier of the business rule.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Release a business rule")
@@ -218,6 +226,7 @@ export function registerBusinessRule(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-a-business-rule")
     .argument("[business-rule-id]", "Unique identifier of the business rule.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve a business rule")
@@ -241,6 +250,7 @@ export function registerBusinessRule(parent: Command): void {
 
   cmd
     .command("retrieve-draft")
+    .alias("retrieve-a-business-rule-draft")
     .argument("[business-rule-id]", "Unique identifier of the business rule.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve a business rule draft")
@@ -264,6 +274,7 @@ export function registerBusinessRule(parent: Command): void {
 
   cmd
     .command("update-draft")
+    .alias("update-a-business-rule-draft")
     .argument("[business-rule-id]", "Unique identifier of the business rule.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Update a business rule draft")

@@ -19,6 +19,7 @@ export function registerCreditUnit(parent: Command): void {
 
   cmd
     .command("archive")
+    .alias("archive-a-credit-unit")
     .argument("[credit-unit-id]", "A unique and immutable identifier for the credit unit.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Archive a credit unit")
@@ -45,6 +46,7 @@ export function registerCreditUnit(parent: Command): void {
 
   cmd
     .command("create")
+    .alias("create-a-credit-unit")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create a credit unit")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -68,6 +70,7 @@ export function registerCreditUnit(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-credit-units")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List credit units")
     .option("-d, --data <pairs...>", "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted.")
@@ -91,6 +94,7 @@ export function registerCreditUnit(parent: Command): void {
 
   cmd
     .command("reactivate")
+    .alias("reactivate-a-credit-unit")
     .argument("[credit-unit-id]", "A unique and immutable identifier for the credit unit.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Reactivate a credit unit")
@@ -117,6 +121,7 @@ export function registerCreditUnit(parent: Command): void {
 
   cmd
     .command("update")
+    .alias("update-a-credit-unit")
     .argument("[credit-unit-id]", "A unique and immutable identifier for the credit unit.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Update a credit unit")

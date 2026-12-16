@@ -18,6 +18,7 @@ export function registerEntitlementOverride(parent: Command): void {
 
   cmd
     .command("add-entitlement-override-for-subscription")
+    .alias("upsert-or-remove-entitlement-overrides-for-a-subscription")
     .argument("[subscription-id]", "The unique identifier of the subscription resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Upsert or remove entitlement overrides for a subscription")
@@ -44,6 +45,7 @@ export function registerEntitlementOverride(parent: Command): void {
 
   cmd
     .command("list-entitlement-override-for-subscription")
+    .alias("list-entitlement-overrides-for-a-subscription")
     .argument("[subscription-id]", "The unique identifier of the subscription resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List entitlement overrides for a subscription")

@@ -18,6 +18,7 @@ export function registerUsageSummary(parent: Command): void {
 
   cmd
     .command("retrieve-usage-summary-for-subscription")
+    .alias("retrieve-usage-summary-for-a-subscription")
     .argument("[subscription-id]", "The unique identifier of the subscription resource.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve usage summary for a subscription")

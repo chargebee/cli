@@ -18,6 +18,7 @@ export function registerUsageFile(parent: Command): void {
 
   cmd
     .command("processing-status")
+    .alias("get-uploaded-file-processing-status")
     .argument("[usage-file-id]", "A unique identifier for the usage file.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve file processing status")
@@ -41,6 +42,7 @@ export function registerUsageFile(parent: Command): void {
 
   cmd
     .command("upload-url")
+    .alias("get-usages-file-upload-url")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve usage file upload URL")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")

@@ -114,6 +114,8 @@ interface Operation {
   sdkAction: string;
   cliCommand: string;
   legacyCliCommand?: string;
+  /** The spec's operation IDs in kebab-case (the docs page names), accepted as hidden aliases. */
+  operationAliases: string[];
   method: string;
   jsonInput: boolean;
   hasId: boolean;
@@ -178,6 +180,23 @@ function deriveOpCatalog(opIdV2: string, opIdV1: string, key: string): CatalogTa
 
 function camelToKebab(s: string): string {
   return s.replace(/([a-z0-9])([A-Z])/g, "$1-$2").replace(/_/g, "-").toLowerCase();
+}
+/**
+ * Keep an operation ID alias only when it names exactly one operation and no
+ * command already uses it: an alias must never change which operation runs.
+ */
+function resolveOperationAliases(sdkName: string, ops: Operation[], commandNames: ReadonlySet<string>): void {
+  const owners = new Map<string, Operation[]>();
+  for (const op of ops) {
+    op.operationAliases = [...new Set(op.operationAliases)].filter((alias) => alias !== op.cliCommand && alias !== op.legacyCliCommand);
+    for (const alias of op.operationAliases) owners.set(alias, [...(owners.get(alias) ?? []), op]);
+  }
+  for (const [alias, claimedBy] of owners) {
+    if (claimedBy.length === 1 && !commandNames.has(alias)) continue;
+    const why = claimedBy.length > 1 ? `claimed by ${claimedBy.map((op) => op.cliCommand).join(", ")}` : "already a command name";
+    console.log(`Skipped alias ${camelToKebab(sdkName)} ${alias}: ${why}`);
+    for (const op of claimedBy) op.operationAliases = op.operationAliases.filter((a) => a !== alias);
+  }
 }
 function previousCommandName(s: string): string {
   return s.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
@@ -375,11 +394,16 @@ async function loadEndpoints(): Promise<Resource[]> {
       const supportsCodeSamples = !CODE_SAMPLE_UNSUPPORTED_SDK_RESOURCES.has(sdkName);
       const operationIdV2 = supportsCodeSamples ? (specV2Op?.operationId ?? "") : "";
       const operationIdV1 = supportsCodeSamples ? (specV1Op?.operationId ?? "") : "";
+      // Every mapped operation ID, code samples or not: they name the docs pages agents read.
+      const operationAliases = [specV2Op?.operationId, specV1Op?.operationId]
+        .filter((id): id is string => !!id)
+        .map(camelToKebab);
 
       return {
         sdkAction: t[0],
         cliCommand,
         legacyCliCommand: previousName === cliCommand ? undefined : previousName,
+        operationAliases,
         method: t[1],
         jsonInput: t[6] === true,
         urlPrefix,
@@ -413,6 +437,7 @@ async function loadEndpoints(): Promise<Resource[]> {
         commandNames.add(name);
       }
     }
+    resolveOperationAliases(sdkName, ops, commandNames);
 
 
     // Schema-only SDK keys (token, contact, discount, …) have no operations.
@@ -568,6 +593,7 @@ function generateResourceFile(r: Resource): string {
     L.push(`  cmd`);
     L.push(`    .command("${op.cliCommand}")`);
     if (op.legacyCliCommand) L.push(`    .alias("${op.legacyCliCommand}")`);
+    for (const alias of op.operationAliases) L.push(`    .alias("${alias}")`);
     if (op.hasId) L.push(`    .argument(${JSON.stringify(`[${argument.name}]`)}, ${JSON.stringify(argument.description)})`);
     L.push(`    .argument("[json]", "'-' reads a JSON object from stdin.")`);
     const summary = r.cliName === "subscription" && op.cliCommand === "create-with-items"
@@ -593,7 +619,7 @@ function generateResourceFile(r: Resource): string {
     if (list) {
       L.push(`    .addHelpText("after", "${listHelp}")`);
     }
-    L.push(`    .addHelpText("after", ${JSON.stringify(operationHelp(r.cliName, op.cliCommand, !!(op.operationIdV2 || op.operationIdV1), op.example))})`);
+    L.push(`    .addHelpText("after", ${JSON.stringify(operationHelp(r.cliName, op.cliCommand, !!(op.operationIdV2 || op.operationIdV1), op.example, !!op.operationIdV1 && !op.operationIdV2))})`);
     // Exclusive ops: same catalog gate as a real API call. `--code-sample list`
     // is not an API, so skip. `both` ops never emit the call.
     const emitCatalogThenSample = () => {
@@ -672,13 +698,13 @@ function generateRegistry(resources: Resource[]): string {
 }
 
 function generateDocsOperations(resources: Resource[]): string {
+  // Registered names only: aliases live on the commands, and lookups resolve
+  // a name to its command first (src/lib/operation-names.ts).
   const entries: Record<string, Record<string, { v1: string; v2: string }>> = {};
   for (const resource of resources) {
     const operations: Record<string, { v1: string; v2: string }> = {};
     for (const op of resource.operations) {
-      const ids = { v1: op.operationIdV1, v2: op.operationIdV2 };
-      operations[op.cliCommand] = ids;
-      if (op.legacyCliCommand) operations[op.legacyCliCommand] = ids;
+      operations[op.cliCommand] = { v1: op.operationIdV1, v2: op.operationIdV2 };
     }
     entries[resource.cliName] = operations;
   }

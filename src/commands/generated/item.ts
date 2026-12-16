@@ -18,6 +18,7 @@ export function registerItem(parent: Command): void {
 
   cmd
     .command("create")
+    .alias("create-an-item")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Create an item")
     .option("-d, --data <pairs...>", "Request parameters in key=value format; repeat for multiple fields")
@@ -41,6 +42,7 @@ export function registerItem(parent: Command): void {
 
   cmd
     .command("delete")
+    .alias("delete-an-item")
     .argument("[item-id]", "The identifier for the item.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Delete an item")
@@ -67,6 +69,7 @@ export function registerItem(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-items")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List items")
     .option("-d, --data <pairs...>", "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted.")
@@ -90,6 +93,7 @@ export function registerItem(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-an-item")
     .argument("[item-id]", "The identifier for the item.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve an item")
@@ -113,6 +117,7 @@ export function registerItem(parent: Command): void {
 
   cmd
     .command("update")
+    .alias("update-an-item")
     .argument("[item-id]", "The identifier for the item.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Update an item")

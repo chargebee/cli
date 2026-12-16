@@ -19,6 +19,7 @@ export function registerGatewayRequestLog(parent: Command): void {
 
   cmd
     .command("list")
+    .alias("list-gateway-request-logs")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("List gateway request logs")
     .option("-d, --data <pairs...>", "Parameters as key=value. List filters require an operator suffix (id[is]=…). Bare keys: limit, offset, include_deleted.")
@@ -41,6 +42,7 @@ export function registerGatewayRequestLog(parent: Command): void {
 
   cmd
     .command("retrieve")
+    .alias("retrieve-a-gateway-request-log")
     .argument("[gateway-request-log-log-id]", "Gateway request log log identifier.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve a gateway request log")
