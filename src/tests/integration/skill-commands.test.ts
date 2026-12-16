@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 import type { Command } from "commander";
 
-import { buildProgram } from "../../../../program.js";
-import { embeddedSkillFiles } from "../../../../lib/skills/index.js";
+import { buildProgram } from "../../program.js";
+import { embeddedSkillFiles } from "../../lib/skills/index.js";
 
 /**
  * The bundled skill is the manual agents follow. A command it names that the

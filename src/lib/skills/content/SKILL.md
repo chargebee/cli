@@ -46,7 +46,7 @@ chargebee <resource> <operation> --code-sample <language> -d key=value
 
 - Languages: `curl`, `python`, `nodejs`, `go`, `java`, `php`, `ruby`, `dotnet` (`--code-sample list`).
 - Pass the parameters the app sends with `-d` (rules in [section 3](#3-work-with-site-data)), so the sample shows them in place.
-- No API request is sent, and no connected site is needed. With a connected site, the sample follows its Product Catalog (see [Safety](#product-catalog)).
+- No API request is sent, and no connected site is needed. With a saved profile, the sample follows the site's Product Catalog; otherwise it uses 2.0 unless you pass `--pc-version v1` (see [Safety](#product-catalog)).
 - Copy the call into the app and replace the example values.
 
 When an operation has no code sample, build the call from `chargebee docs <resource> <operation>` and report the gap ([section 5](#5-report-friction)).
@@ -61,7 +61,7 @@ Done when every Chargebee SDK call in the change came from a `--code-sample` of 
    chargebee auth status
    ```
 
-   It shows the site, whether it is test or live, and its Product Catalog. When nothing is connected, run `chargebee auth add`, or set `CHARGEBEE_SITE` and `CHARGEBEE_API_KEY` together.
+   It shows the site, whether it is test or live, and, for a saved profile, its Product Catalog. When nothing is connected, run `chargebee auth add`, or set `CHARGEBEE_SITE` and `CHARGEBEE_API_KEY` together.
 
 2. Run the operation:
 
@@ -112,7 +112,7 @@ Write operations on live (production) sites change real billing data and need co
 
 ### Product Catalog
 
-A site uses Product Catalog 1.0 (`plan`, `addon`) or 2.0 (`item`, `item-price`, `item-family`); `chargebee auth status` shows which. Operations of the other catalog are blocked, `--code-sample` included. When one is blocked, use the site's equivalent: `subscription cancel` is 1.0, `subscription cancel-for-items` is 2.0.
+A site uses Product Catalog 1.0 (`plan`, `addon`) or 2.0 (`item`, `item-price`, `item-family`). For a saved profile, `chargebee auth status` shows which, and operations of the other catalog are blocked, `--code-sample` included. With `CHARGEBEE_SITE` and `CHARGEBEE_API_KEY`, the catalog is unknown: nothing is blocked, so ask the user which catalog the site uses, and pass `--pc-version v1|v2` for code samples. When one is blocked, use the site's equivalent: `subscription cancel` is 1.0, `subscription cancel-for-items` is 2.0.
 
 ### API keys
 

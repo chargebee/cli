@@ -32,10 +32,16 @@ chargebee --use-profile test customer list     # one command on another profile
 
 ## Export to a File
 
-Start, wait and download in one command; safe in cron and CI:
+Start, wait and download in one command:
 
 ```bash
 chargebee export customers -d export_type=data --download-to customers.zip
+```
+
+A second run refuses the existing `customers.zip`. For cron and CI, download into a directory, which names each file after its export (`customers-<export-id>.zip`), or add `--force` to overwrite:
+
+```bash
+chargebee export customers -d export_type=data --download-to ./exports
 ```
 
 The CLI waits up to 15 minutes. If the wait times out or is interrupted, the export keeps running on Chargebee; finish it with the command the CLI prints:
