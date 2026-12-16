@@ -19,6 +19,10 @@ const SITEMAP = `<?xml version="1.0"?>
 describe("docs command (mocked fetch)", () => {
   const prevHome = process.env.HOME;
   const prevConfig = process.env.CHARGEBEE_CONFIG_DIR;
+  const prevCwd = process.cwd();
+  // Where agents keep global skills; an old copy there would swap the feedback hint for a refresh hint.
+  const skillEnv = ["CLAUDE_CONFIG_DIR", "CODEX_HOME", "XDG_CONFIG_HOME"] as const;
+  const prevSkillEnv = Object.fromEntries(skillEnv.map((key) => [key, process.env[key]]));
   const originalFetch = globalThis.fetch;
   let home: string;
 
@@ -26,6 +30,8 @@ describe("docs command (mocked fetch)", () => {
     home = mkdtempSync(join(tmpdir(), "cb-docs-home-"));
     process.env.HOME = home;
     process.env.CHARGEBEE_CONFIG_DIR = join(home, "cfg");
+    for (const key of skillEnv) delete process.env[key];
+    process.chdir(home); // and no project copy from the checkout
     __resetDocsMemoForTest();
     globalThis.fetch = (async (url: string) => {
       const href = String(url);
@@ -41,7 +47,12 @@ describe("docs command (mocked fetch)", () => {
   afterEach(() => {
     globalThis.fetch = originalFetch;
     __resetDocsMemoForTest();
+    process.chdir(prevCwd);
     rmSync(home, { recursive: true, force: true });
+    for (const key of skillEnv) {
+      if (prevSkillEnv[key] === undefined) delete process.env[key];
+      else process.env[key] = prevSkillEnv[key];
+    }
     if (prevHome === undefined) delete process.env.HOME;
     else process.env.HOME = prevHome;
     if (prevConfig === undefined) delete process.env.CHARGEBEE_CONFIG_DIR;

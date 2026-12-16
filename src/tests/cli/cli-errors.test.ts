@@ -89,7 +89,7 @@ describe("CLI process (subprocess)", () => {
 
   it("an unknown command points at an installed skill that is older than this CLI", async () => {
     const home = mkdtempSync(join(tmpdir(), "cb-cli-stale-skill-"));
-    const env = { HOME: home, USERPROFILE: home, CLAUDE_CONFIG_DIR: "", CODEX_HOME: "" };
+    const env = { HOME: home, USERPROFILE: home, CLAUDE_CONFIG_DIR: "", CODEX_HOME: "", XDG_CONFIG_HOME: "" };
     try {
       // No old skill: the error invites a report instead.
       const clean = await spawnCli(["configure", "status"], { extraEnv: env });
