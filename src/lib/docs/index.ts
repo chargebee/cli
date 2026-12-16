@@ -346,9 +346,21 @@ export async function listResources(): Promise<string[]> {
  * exactly as the command of that name would.
  */
 
+/**
+ * The CLI resource a docs name refers to: a CLI name or spelling (`itemPrice`),
+ * or a docs folder (`plans`, `item_prices`, `entitlements`), as a pasted path has.
+ */
+function apiResource(root: Command, name: string): string | undefined {
+  for (const candidate of [name, name.replace(/ies$/, "y"), name.replace(/es$/, ""), name.replace(/s$/, "")]) {
+    const resource = resolveApiResource(root, candidate);
+    if (resource) return resource;
+  }
+  return undefined;
+}
+
 /** The sitemap segment for a docs name, trying the CLI resource it names first (`itemPrice` → `item_prices`). */
 function segmentFor(idx: SitemapIndex, root: Command, name: string): string | null {
-  const resource = resolveApiResource(root, name);
+  const resource = apiResource(root, name);
   return (resource && resolveSegment(idx, resource)) || resolveSegment(idx, name);
 }
 
@@ -372,7 +384,7 @@ export async function listOperations(root: Command, name: string, catalog: Catal
   if (!idx) return [];
   const seg = catalog === "v2" ? segmentFor(idx, root, name) : null;
   if (seg) return [...idx.resources.get(seg)!.keys()].sort();
-  const resource = resolveApiResource(root, name);
+  const resource = apiResource(root, name);
   if (!resource) return [];
   return apiOperations(resource).filter(({ ids }) => ids[catalog]).map(({ command }) => command);
 }
@@ -382,7 +394,7 @@ export async function fetchResource(root: Command, name: string, catalog: Catalo
   const idx = await loadIndex();
   if (!idx) return { ok: false, reason: "offline" };
   const seg = segmentFor(idx, root, name);
-  const resource = resolveApiResource(root, name);
+  const resource = apiResource(root, name);
   if (!seg && !resource) return { ok: false, reason: "not_found" };
   if (resource) {
     const catalogs = catalogsOf(resource);
@@ -409,12 +421,13 @@ export async function fetchOperation(root: Command, name: string, op: string, ca
   const idx = await loadIndex();
   if (!idx) return { ok: false, reason: "offline" };
   const seg = segmentFor(idx, root, name);
-  const known = resolveApiOperation(root, name, op);
+  const resource = apiResource(root, name);
+  const known = resource ? resolveApiOperation(root, resource, op) : undefined;
   if (known && (known.ids.v1 || known.ids.v2)) return fetchKnownOperation(idx, seg, known, catalog);
 
   const ops = catalog === "v2" && seg ? idx.resources.get(seg)! : undefined;
   if (!ops) {
-    return { ok: false, reason: "not_found", operations: resolveApiResource(root, name) ? await listOperations(root, name, catalog) : undefined };
+    return { ok: false, reason: "not_found", operations: resource ? await listOperations(root, name, catalog) : undefined };
   }
   const exact = ops.get(op);
   const slug = exact ? op : resolveOp(ops, op);
@@ -434,15 +447,43 @@ async function fetchKnownOperation(
   const command = `${known.resource} ${known.command}`;
   const id = known.ids[catalog];
   if (!id) return { ok: false, reason: "other_catalog", command, catalog: catalog === "v1" ? "v2" : "v1" };
-  if (catalog === "v1") {
-    const path = `${PC1_PREFIX}/${seg ?? pluralSegment(known.resource)}/${id.replace(/_/g, "-")}`;
-    const page = await fetchMarkdownPage(path);
-    if ("body" in page) return ok(path, page.body);
-    return "offline" in page ? { ok: false, reason: "offline" } : { ok: false, reason: "no_page", command };
+  if (catalog === "v2") {
+    const matches = pathsForOperationId(idx, id);
+    if (matches.length > 1) return { ok: false, reason: "ambiguous", matches };
+    if (matches.length === 1) {
+      const body = await fetchMarkdown(matches[0]!);
+      return body === null ? { ok: false, reason: "offline" } : ok(matches[0]!, body);
+    }
   }
-  const matches = pathsForOperationId(idx, id);
-  if (matches.length > 1) return { ok: false, reason: "ambiguous", matches };
-  if (matches.length === 0) return { ok: false, reason: "no_page", command };
-  const body = await fetchMarkdown(matches[0]!);
-  return body === null ? { ok: false, reason: "offline" } : ok(matches[0]!, body);
+  // Not in the sitemap: 1.0 pages never are, and it leaves out some 2.0 pages
+  // (`usage pdf`, the `price-ramp` operations). Try the page's own URL.
+  const prefix = catalog === "v1" ? PC1_PREFIX : API_PREFIX;
+  const path = `${prefix}/${seg ?? pluralSegment(known.resource)}/${id.replace(/_/g, "-")}`;
+  const page = await fetchMarkdownPage(path);
+  if ("body" in page) return ok(path, page.body);
+  return "offline" in page ? { ok: false, reason: "offline" } : { ok: false, reason: "no_page", command };
+}
+
+/**
+ * A docs page typed as one word: a path (`subscriptions/subscription-object`,
+ * `events/webhook/payment_refunded`), a docs path (`/docs/api/v2/pcv-1/plans/create-a-plan.md`)
+ * or a full URL. The first segment is the resource and the rest the operation;
+ * a `v2/pcv-1/` path asks for the Product Catalog 1.0 page.
+ */
+export function parseDocsPath(input: string): { resource: string; operation?: string; catalog?: Catalog } {
+  let path = input
+    .trim()
+    .replace(/^https?:\/\/[^/]+/i, "")
+    .replace(/[?#].*$/, "")
+    .replace(/\.md$/i, "")
+    .replace(/^\/+|\/+$/g, "")
+    .replace(/^docs\/api\//, "");
+  let catalog: Catalog | undefined;
+  if (path.startsWith("v2/pcv-1/")) {
+    catalog = "v1";
+    path = path.slice("v2/pcv-1/".length);
+  }
+  const slash = path.indexOf("/");
+  if (slash === -1) return { resource: path, catalog };
+  return { resource: path.slice(0, slash), operation: path.slice(slash + 1), catalog };
 }

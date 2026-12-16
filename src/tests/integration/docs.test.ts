@@ -92,6 +92,8 @@ describe("docs command (mocked fetch)", () => {
   });
 
   it("points at --help and --code-sample when a known operation has no page", async () => {
+    globalThis.fetch = (async (url: string) =>
+      String(url).includes("sitemap.xml") ? new Response(SITEMAP) : new Response("missing", { status: 404 })) as unknown as typeof fetch;
     const { exitCode, stdout, stderr } = await runCli(["docs", "usage", "create"]);
     expect(exitCode).toBe(1);
     expect(stdout).toBe("");
@@ -113,6 +115,27 @@ describe("docs command (mocked fetch)", () => {
     const bad = await runCli(["docs", "customer", "create", "--pc-version", "1"]);
     expect(bad.exitCode).toBe(1);
     expect(bad.stderr).toContain(`--pc-version must be v1 or v2, not "1"`);
+  });
+
+  it("opens a page typed as a path or pasted as a docs link", async () => {
+    const path = await runCli(["docs", "customers/create-a-customer"]);
+    expect(path.exitCode).toBe(0);
+    expect(path.stdout).toContain("/docs/api/customers/create-a-customer.md");
+
+    const link = await runCli(["docs", "https://apidocs.chargebee.com/docs/api/customers/list-customers.md", "--json"]);
+    expect(JSON.parse(link.stdout)).toMatchObject({ resource: "customers", operation: "list-customers" });
+
+    const pc1 = await runCli(["docs", "/docs/api/v2/pcv-1/subscriptions/update-a-subscription"]);
+    expect(pc1.exitCode).toBe(0);
+    expect(pc1.stdout).toContain("/docs/api/v2/pcv-1/subscriptions/update-a-subscription.md");
+
+    const plan = await runCli(["docs", "https://apidocs.chargebee.com/docs/api/v2/pcv-1/plans/create-a-plan"]);
+    expect(plan.exitCode).toBe(0);
+    expect(plan.stdout).toContain("/docs/api/v2/pcv-1/plans/create-a-plan.md");
+
+    const overview = await runCli(["docs", "customers/"]);
+    expect(overview.exitCode).toBe(0);
+    expect(overview.stdout).toContain("Operations (");
   });
 
   it("says which page it picked for a name the CLI doesn't know", async () => {
