@@ -127,4 +127,24 @@ describe("skill freshness", () => {
     expect(outdatedSkillAgents(project, home).sort()).toEqual(["claude-code", "cursor"]);
     expect(skillInstallPath(project, "cursor")).toBe(projectCopy);
   });
+
+  it("hints with the agent names when the current project or home has an old copy", async () => {
+    const previousHome = process.env.HOME;
+    const previousCwd = process.cwd();
+    process.env.HOME = home;
+    process.chdir(project);
+    try {
+      expect(staleSkillHint()).toBe("");
+      ageInstall((await installSkill(project, "cursor", true)).installPath, { withHash: true });
+      ageInstall((await installSkill(home, "claude-code", true, true)).installPath, { withHash: true });
+      const hint = staleSkillHint();
+      expect(hint).toContain("Cursor");
+      expect(hint).toContain("Claude Code");
+      expect(hint).toContain("chargebee skills update");
+    } finally {
+      process.chdir(previousCwd);
+      if (previousHome === undefined) delete process.env.HOME;
+      else process.env.HOME = previousHome;
+    }
+  });
 });
