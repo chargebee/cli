@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { __setPromptsForTest, __resetPromptsForTest } from "../../lib/prompts.js";
+import { embeddedSkillFiles, skillContentHash } from "../../lib/skills/index.js";
 import { runCli } from "../../lib/test-support/_helpers.js";
 
 describe("skills command", () => {
@@ -532,4 +533,54 @@ describe("skills command", () => {
     expect(exitCode).toBe(1);
     expect(stderr).toContain("--yes");
   });
+
+  /** Make an install look like an older CLI wrote it: older text with a matching fingerprint. */
+  function ageInstall(dir: string) {
+    const skill = join(dir, "SKILL.md");
+    writeFileSync(skill, `${readFileSync(skill, "utf8")}\nRun chargebee configure status.\n`);
+    const metaPath = join(dir, ".skill-meta.json");
+    const meta = JSON.parse(readFileSync(metaPath, "utf8")) as Record<string, unknown>;
+    meta.contentHash = skillContentHash(embeddedSkillFiles().map(([rel]) => [rel, readFileSync(join(dir, rel), "utf8")] as const));
+    writeFileSync(metaPath, JSON.stringify(meta));
+  }
+
+  it("refresh rewrites old global copies, leaves edited ones, and says what it did", async () => {
+    const empty = await runCli(["skills", "refresh"]);
+    expect(empty.exitCode).toBe(0);
+    expect(empty.stdout).toContain("No global skill installations to refresh.");
+
+    await runCli(["skills", "add", "--global", "--agent", "claude-code", "--agent", "cursor", "--yes"]);
+    const home = process.env.HOME as string;
+    const claude = join(home, ".claude/skills/chargebee-cli");
+    const cursor = join(home, ".cursor/skills/chargebee-cli");
+    ageInstall(claude);
+    ageInstall(cursor);
+    writeFileSync(join(cursor, "SKILL.md"), "edited by hand\n");
+
+    const refreshed = await runCli(["skills", "refresh"]);
+    expect(refreshed.exitCode).toBe(0);
+    expect(refreshed.stdout).toContain(`Updated: Claude Code (${claude})`);
+    expect(refreshed.stdout).toContain(`Edited, left as is: Cursor (${cursor})`);
+    expect(readFileSync(join(claude, "SKILL.md"), "utf8")).not.toContain("configure status");
+    expect(readFileSync(join(cursor, "SKILL.md"), "utf8")).toBe("edited by hand\n");
+  });
+
+  // A read-only skills folder makes the swap fail; permissions don't bind root or Windows.
+  it.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
+    "update reports a location it cannot write and exits 1",
+    async () => {
+      await runCli(["skills", "add", "--agent", "cursor", "--path", project, "--no-gitignore"]);
+      const skillsDir = join(project, ".cursor/skills");
+      const { chmodSync } = await import("node:fs");
+      chmodSync(skillsDir, 0o500);
+      try {
+        const updated = await runCli(["skills", "update", "--agent", "cursor", "--path", project, "--yes"]);
+        expect(updated.exitCode).toBe(1);
+        expect(updated.stderr).toContain("✗ Cursor");
+        expect(updated.stderr).toContain("Failed to update 1 of 1 location(s).");
+      } finally {
+        chmodSync(skillsDir, 0o700);
+      }
+    },
+  );
 });
