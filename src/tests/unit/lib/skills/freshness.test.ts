@@ -77,6 +77,45 @@ describe("skill freshness", () => {
     expect(skillState(join(root, "nowhere"))).toBeNull();
   });
 
+  it("records the files it wrote, and treats a file someone added as an edit", async () => {
+    const { installPath } = await installSkill(project, "cursor", true);
+    const meta = JSON.parse(readFileSync(join(installPath, ".skill-meta.json"), "utf-8"));
+    expect(meta.files).toEqual(embeddedSkillFiles().map(([rel]) => rel));
+
+    ageInstall(installPath, { withHash: true });
+    writeFileSync(join(installPath, "references", "local-notes.md"), "my notes\n");
+    expect(skillState(installPath)).toBe("edited");
+  });
+
+  it("still refreshes an untouched copy after the shipped file set changes", async () => {
+    const { installPath } = await installSkill(home, "claude-code", true, true);
+    // An older CLI that shipped one file fewer, and one file this CLI no longer ships.
+    const shipped = embeddedSkillFiles().map(([rel]) => rel);
+    const older = [...shipped.filter((rel) => rel !== "references/feedback.md"), "references/retired.md"];
+    rmSync(join(installPath, "references", "feedback.md"));
+    writeFileSync(join(installPath, "references", "retired.md"), "old reference\n");
+    writeFileSync(join(installPath, "SKILL.md"), "older skill text\n");
+    const metaPath = join(installPath, ".skill-meta.json");
+    const meta = JSON.parse(readFileSync(metaPath, "utf-8")) as Record<string, unknown>;
+    meta.files = older;
+    meta.contentHash = skillContentHash(older.map((rel) => [rel, readFileSync(join(installPath, rel), "utf-8")] as const));
+    writeFileSync(metaPath, JSON.stringify(meta));
+    expect(skillState(installPath)).toBe("outdated");
+
+    const [r] = await refreshGlobalSkills(home);
+    expect(r.status).toBe("updated");
+    expect(skillState(installPath)).toBe("current");
+  });
+
+  it("leaves a copy holding someone's own file alone when refreshing", async () => {
+    const claude = (await installSkill(home, "claude-code", true, true)).installPath;
+    ageInstall(claude, { withHash: true });
+    writeFileSync(join(claude, "references", "local-notes.md"), "my notes\n");
+    const [r] = await refreshGlobalSkills(home);
+    expect(r.status).toBe("edited");
+    expect(readFileSync(join(claude, "references", "local-notes.md"), "utf-8")).toBe("my notes\n");
+  });
+
   it("refreshes only old global copies, once per real directory", async () => {
     const claude = (await installSkill(home, "claude-code", true, true)).installPath;
     const cursor = (await installSkill(home, "cursor", true, true)).installPath;

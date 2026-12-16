@@ -173,7 +173,9 @@ export async function installSkill(
     source: "embedded",
     agent,
     // Lets a later CLI tell an old copy from a current one, and an edited copy from both.
+    // `files` records what this CLI wrote, so the check still works after the shipped set changes.
     contentHash: skillContentHash(EMBEDDED_FILES),
+    files: EMBEDDED_FILES.map(([relPath]) => relPath),
   };
   await writeFile(join(installDir, ".skill-meta.json"), JSON.stringify(meta, null, 2));
 

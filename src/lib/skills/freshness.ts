@@ -1,6 +1,6 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { realpath } from "node:fs/promises";
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
 
 import { userHome } from "../config/user-home.js";
 import {
@@ -21,7 +21,8 @@ import {
  *
  * - `current`: same text as this CLI ships.
  * - `outdated`: written by an older CLI and not edited since.
- * - `edited`: changed by hand after install; never overwritten automatically.
+ * - `edited`: changed by hand after install, or holding files the CLI didn't write;
+ *   never overwritten automatically.
  * - `foreign`: not written by this CLI (no `source: embedded`); left alone.
  */
 export type SkillState = "current" | "outdated" | "edited" | "foreign";
@@ -29,6 +30,7 @@ export type SkillState = "current" | "outdated" | "edited" | "foreign";
 interface SkillMeta {
   source?: unknown;
   contentHash?: unknown;
+  files?: unknown;
 }
 
 function readMeta(dir: string): SkillMeta | null {
@@ -40,10 +42,21 @@ function readMeta(dir: string): SkillMeta | null {
   }
 }
 
-/** Fingerprint of the files as they are on disk now (a missing file counts as empty). */
-function installedHash(dir: string): string {
+/**
+ * The files the CLI wrote into the copy, as recorded at install. Copies from
+ * before the list existed fall back to today's set; no shipped file has been
+ * removed or renamed since the skill was introduced.
+ */
+function installedFiles(meta: SkillMeta): string[] {
+  const files = meta.files;
+  if (Array.isArray(files) && files.every((f) => typeof f === "string")) return files as string[];
+  return embeddedSkillFiles().map(([relPath]) => relPath);
+}
+
+/** Fingerprint of the listed files as they are on disk now (a missing file counts as empty). */
+function hashOnDisk(dir: string, relPaths: readonly string[]): string {
   return skillContentHash(
-    embeddedSkillFiles().map(([relPath]) => {
+    relPaths.map((relPath) => {
       try {
         return [relPath, readFileSync(join(dir, relPath), "utf-8")] as const;
       } catch {
@@ -53,15 +66,29 @@ function installedHash(dir: string): string {
   );
 }
 
+/** Files in the copy besides the listed ones and the metadata: someone else's, kept by never replacing the copy. */
+function hasAddedFiles(dir: string, relPaths: readonly string[]): boolean {
+  const known = new Set([...relPaths, ".skill-meta.json"]);
+  const entries = readdirSync(dir, { recursive: true, withFileTypes: true });
+  return entries.some((entry) => {
+    if (entry.isDirectory()) return false;
+    const rel = relative(dir, join(entry.parentPath, entry.name)).split(sep).join("/");
+    return !known.has(rel);
+  });
+}
+
 /** State of the skill installed in `dir`, or null when there is none. */
 export function skillState(dir: string): SkillState | null {
   const meta = readMeta(dir);
   if (!meta) return null;
   if (meta.source !== "embedded") return "foreign";
-  const onDisk = installedHash(dir);
-  if (onDisk === skillContentHash(embeddedSkillFiles())) return "current";
+  const files = installedFiles(meta);
+  if (hasAddedFiles(dir, files)) return "edited";
+  const shipped = embeddedSkillFiles();
+  const sameSet = files.length === shipped.length && shipped.every(([relPath], i) => files[i] === relPath);
+  if (sameSet && hashOnDisk(dir, files) === skillContentHash(shipped)) return "current";
   // Copies from before the fingerprint existed can't show edits; treat them as ours.
-  if (typeof meta.contentHash === "string" && meta.contentHash !== onDisk) return "edited";
+  if (typeof meta.contentHash === "string" && meta.contentHash !== hashOnDisk(dir, files)) return "edited";
   return "outdated";
 }
 
