@@ -100,7 +100,7 @@ export function registerAttachedItem(parent: Command): void {
 
   cmd
     .command("retrieve")
-    .alias("retrieve-an-attached-item-")
+    .alias("retrieve-an-attached-item")
     .argument("[attached-item-id]", "The unique id for the attached item.")
     .argument("[json]", "'-' reads a JSON object from stdin.")
     .description("Retrieve an attached item")
