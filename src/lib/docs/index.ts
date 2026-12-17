@@ -450,15 +450,16 @@ async function fetchKnownOperation(
   if (catalog === "v2") {
     const matches = pathsForOperationId(idx, id);
     if (matches.length > 1) return { ok: false, reason: "ambiguous", matches };
-    if (matches.length === 1) {
-      const body = await fetchMarkdown(matches[0]!);
-      return body === null ? { ok: false, reason: "offline" } : ok(matches[0]!, body);
-    }
+    if (matches.length === 1) return pageOrReason(matches[0]!, command);
   }
   // Not in the sitemap: 1.0 pages never are, and it leaves out some 2.0 pages
   // (`usage pdf`, the `price-ramp` operations). Try the page's own URL.
   const prefix = catalog === "v1" ? PC1_PREFIX : API_PREFIX;
-  const path = `${prefix}/${seg ?? pluralSegment(known.resource)}/${id.replace(/_/g, "-")}`;
+  return pageOrReason(`${prefix}/${seg ?? pluralSegment(known.resource)}/${id.replace(/_/g, "-")}`, command);
+}
+
+/** A known operation's page; a 404 (and no cached copy) means the docs have no page for it, not that we're offline. */
+async function pageOrReason(path: string, command: string): Promise<DocResult> {
   const page = await fetchMarkdownPage(path);
   if ("body" in page) return ok(path, page.body);
   return "offline" in page ? { ok: false, reason: "offline" } : { ok: false, reason: "no_page", command };

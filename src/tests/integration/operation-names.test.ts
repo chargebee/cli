@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { buildProgram } from "../../../program.js";
-import { apiOperations, resolveApiOperation, resolveApiResource } from "../../../lib/operation-names.js";
+import { buildProgram } from "../../program.js";
+import { apiOperations, resolveApiOperation, resolveApiResource } from "../../lib/operation-names.js";
 
 const root = buildProgram("test");
 
