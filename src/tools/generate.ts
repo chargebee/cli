@@ -395,9 +395,11 @@ async function loadEndpoints(): Promise<Resource[]> {
       const operationIdV2 = supportsCodeSamples ? (specV2Op?.operationId ?? "") : "";
       const operationIdV1 = supportsCodeSamples ? (specV1Op?.operationId ?? "") : "";
       // Every mapped operation ID, code samples or not: they name the docs pages agents read.
+      // Trim stray separators as docs page names do: `retrieve_an_attached_item_` → `retrieve-an-attached-item`.
       const operationAliases = [specV2Op?.operationId, specV1Op?.operationId]
         .filter((id): id is string => !!id)
-        .map(camelToKebab);
+        .map((id) => camelToKebab(id).replace(/^-+|-+$/g, ""))
+        .filter((alias) => alias !== "");
 
       return {
         sdkAction: t[0],

@@ -69,6 +69,17 @@ describe("generated API operation names", () => {
     }
   });
 
+  it("names every alias as a docs page is named, even when a spec operation ID has a stray underscore", () => {
+    const program = buildProgram("test");
+    for (const resource of program.commands) {
+      for (const operation of resource.commands.filter(isGenerated)) {
+        for (const alias of operation.aliases()) expect(alias).toMatch(/^[a-z0-9]+(?:[-_][a-z0-9]+)*$/);
+      }
+    }
+    // The spec's ID is `retrieve_an_attached_item_`; its docs page is `retrieve-an-attached-item`.
+    expect(resolveApiOperation(program, "attached-item", "retrieve-an-attached-item")?.command).toBe("retrieve");
+  });
+
   it("does not advertise code samples for generator-unsupported SDK resources", () => {
     expect(docsOperationIds["non-subscription"]?.["process-receipt"]).toEqual({
       v1: "",
