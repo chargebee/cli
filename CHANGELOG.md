@@ -1,5 +1,28 @@
 # Changelog
 
+## [1.5.9](https://github.com/chargebee/cli/compare/v1.5.8...v1.5.9) (2026-12-17)
+
+
+### Features
+
+* accept operation IDs and SDK spellings as command names, and resolve docs names the same way ([0df50a9](https://github.com/chargebee/cli/commit/0df50a99f26104511b5244227f4d42c7b63e1fbd))
+* **docs:** open pages by path or pasted link, and pages the sitemap leaves out ([730ca1b](https://github.com/chargebee/cli/commit/730ca1baf48e9da385e173e5ff0b121fc4279636))
+
+
+### Bug Fixes
+
+* address review notes on catalog wording, exports and test isolation ([bb806e5](https://github.com/chargebee/cli/commit/bb806e5b2dca88efd655c05d63c8509a6dab3726))
+* **cli:** invite a report when a command or docs page doesn't exist ([5b12557](https://github.com/chargebee/cli/commit/5b12557965377189251f858f9072bf604e422797))
+* **codegen:** fall back to the operationId when a spec drops a summary ([42c13c7](https://github.com/chargebee/cli/commit/42c13c75c2850c546c5c96b00bc6730d57373150))
+* **codegen:** trim stray separators from operation-ID aliases ([7fe255b](https://github.com/chargebee/cli/commit/7fe255b9ecad224e66b05fc16c9b5a1d71acc28c))
+* **docs:** report a missing page, not offline, for a known operation; keep Commander tests in integration ([70e3102](https://github.com/chargebee/cli/commit/70e3102d5cafd19fa514cf3b7fb34926321a38b2))
+* **skills:** cover dual-mode and unknown catalogs; tolerate unreadable skill folders ([864f0fe](https://github.com/chargebee/cli/commit/864f0fecee6bef85dfad4c3083715e2438ddf495))
+* **skills:** have agents report CLI friction as it happens ([5442973](https://github.com/chargebee/cli/commit/5442973b98c2c2d4e8b5fc1856d4385c81e5279d))
+* **skills:** keep refreshes safe when files are added or the shipped set changes ([e87a6b7](https://github.com/chargebee/cli/commit/e87a6b73cf5ec165a8ed6ad878a6ed9bb29be730))
+* **skills:** organise the skill around the task an agent is doing ([0244a49](https://github.com/chargebee/cli/commit/0244a4986aa99b8912f33128f318c72bcdebeff5))
+* **skills:** refresh installed skills when the CLI updates ([2438b54](https://github.com/chargebee/cli/commit/2438b5412eb344df3bfd2eaac0448a7491eb0660))
+* **skills:** show agents where to look names up ([df000f8](https://github.com/chargebee/cli/commit/df000f8c6ce03fd1abb5fb25568df87e9242c384))
+
 ## [1.5.8](https://github.com/chargebee/cli/compare/v1.5.7...v1.5.8) (2026-12-10)
 
 
